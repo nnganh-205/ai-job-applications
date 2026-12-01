@@ -2,6 +2,7 @@ import React, { useLayoutEffect, useRef } from "react";
 import FieldPolish from "./FieldPolish.jsx";
 import AIWriter from "./AIWriter.jsx";
 import { resumeFieldHint } from "../resumes/resumeFieldHints.js";
+import { contentFields } from "./profileContent.js";
 
 const labels = {
   contact: "Thông tin cá nhân",
@@ -152,17 +153,35 @@ const resolve = (s, root) =>
       : s;
 
 function GrowingTextarea(props) {
-  const ref=useRef(null);
-  useLayoutEffect(()=>{
-    const element=ref.current;
-    if (!element)return;
-    const resize=()=>{element.style.height='auto';const style=getComputedStyle(element);element.style.height=(element.scrollHeight+parseFloat(style.borderTopWidth||0)+parseFloat(style.borderBottomWidth||0))+'px';};
-    resize();
-    const observer=new ResizeObserver(resize);
-    observer.observe(element);
-    return ()=>observer.disconnect();
-  },[props.value]);
-  return <textarea {...props} ref={ref} rows={2} wrap="soft" style={{overflow:'hidden',resize:'vertical',overflowWrap:'anywhere',whiteSpace:'pre-wrap'}} />;
+  const o_nhap = useRef(null);
+  useLayoutEffect(() => {
+    const phan_tu = o_nhap.current;
+    if (!phan_tu) return;
+    const cap_nhat = () => {
+      phan_tu.style.height = "auto";
+      const kieu = getComputedStyle(phan_tu);
+      const vien = parseFloat(kieu.borderTopWidth || 0) + parseFloat(kieu.borderBottomWidth || 0);
+      phan_tu.style.height = `${phan_tu.scrollHeight + vien}px`;
+    };
+    cap_nhat();
+    let chieu_rong = phan_tu.clientWidth;
+    const theo_doi = new ResizeObserver(() => {
+      if (phan_tu.clientWidth === chieu_rong) return;
+      chieu_rong = phan_tu.clientWidth;
+      cap_nhat();
+    });
+    theo_doi.observe(phan_tu);
+    return () => theo_doi.disconnect();
+  }, [props.value]);
+  return (
+    <textarea
+      {...props}
+      ref={o_nhap}
+      rows={props.rows ?? 2}
+      wrap="soft"
+      style={{ overflow: "hidden", resize: "none", overflowWrap: "anywhere", whiteSpace: "pre-wrap" }}
+    />
+  );
 }
 
 export default function ProfileForm({
@@ -180,7 +199,13 @@ export default function ProfileForm({
   writerAction = null,
   allowedFields = null,
 }) {
-  function field(key, spec, value, change, entry = null) {
+  function cac_truong(cau_truc) {
+    if (!allowedFields) return Object.entries(cau_truc.properties);
+    return allowedFields
+      .filter((ten) => cau_truc.properties[ten])
+      .map((ten) => [ten, cau_truc.properties[ten]]);
+  }
+  function field(key, spec, value, change, entry = null, chi_so = null) {
     const type = resolve(spec, schema).type;
     const [, placeholder] = compact ? resumeFieldHint(section, key) : ["", ""];
     const fieldLabel =
@@ -188,6 +213,7 @@ export default function ProfileForm({
         ? "Nội dung AI trích xuất bổ sung"
         : label(key);
     if (key === "id") return null;
+    if (contentFields[section]?.slice(1).includes(key)) return null;
     if (allowedFields && !allowedFields.includes(key)) return null;
     if (
       compact &&
@@ -203,7 +229,7 @@ export default function ProfileForm({
       return null;
     if (type === "boolean")
       return (
-        <label key={key}>
+        <label key={key} data-truong={key}>
           <input
             type="checkbox"
             checked={value === true}
@@ -213,37 +239,28 @@ export default function ProfileForm({
           {fieldLabel}
         </label>
       );
-    if (type === "array")
+    if (type === "array") {
+      const co_bien_tap = entry && key === contentFields[section]?.[0];
+      const muc_goc = entry?.id
+        ? initialProfile?.[section]?.find((muc) => muc.id === entry.id)
+        : initialProfile?.[section]?.[chi_so];
       return (
-        <div key={key} className="profile-writer-field">
+        <div key={key} data-truong={key} className="profile-writer-field">
           {fieldLabel}
-          {!(entry && ["description", "responsibilities", "contributions", "details"].includes(key)
-            && ["experience", "project", "involvement", "education"].includes(section)) && (
-            <GrowingTextarea disabled={disabled} aria-label={fieldLabel} placeholder={placeholder}
-              value={(value || []).join("\n")} onChange={(e) => change(e.target.value.split("\n"))} />
+          {!co_bien_tap && (
+            <GrowingTextarea
+              disabled={disabled}
+              aria-label={fieldLabel}
+              placeholder={placeholder}
+              value={(value || []).join("\n")}
+              onChange={(su_kien) => change(su_kien.target.value.split("\n"))}
+            />
           )}
-          {entry &&
-            [
-              "description",
-              "responsibilities",
-              "contributions",
-              "details",
-            ].includes(key) &&
-            ["experience", "project", "involvement", "education"].includes(
-              section,
-            ) && (
+          {co_bien_tap && (
               <AIWriter
-                key={`${section}-${entry.id || entryIndex}-${key}`}
+                key={`${section}-${entry.id || chi_so}-${key}`}
                 field={key}
-                initialValue={
-                  initialProfile?.[section]?.find(
-                    (item) => item.id && item.id === entry.id,
-                  )?.[key] ||
-                  (entry.id
-                    ? []
-                    : initialProfile?.[section]?.[entryIndex]?.[key]) ||
-                  []
-                }
+                initialValue={muc_goc?.[key] || []}
                 section={section}
                 entry={entry}
                 value={value || []}
@@ -252,7 +269,7 @@ export default function ProfileForm({
                 renderSource={(suggestions, hasPreview) => hasPreview ? (
                   <div className="writer-source-list">
                     {(value || []).map((line, index) => <div className="writer-source-line" key={index}>
-                      <textarea aria-label={`${fieldLabel}, câu ${index + 1}`} rows={Math.min(5, Math.max(2, Math.ceil(line.length / 70)))}
+                      <GrowingTextarea aria-label={`${fieldLabel}, câu ${index + 1}`} rows={2}
                         value={line} disabled={disabled} onChange={(event) => {
                           const next = [...(value || [])]; next[index] = event.target.value;
                           change(next.flatMap((text) => text.split("\n")));
@@ -260,7 +277,7 @@ export default function ProfileForm({
                       {suggestions(index)}
                     </div>)}
                   </div>
-                ) : <textarea disabled={disabled} aria-label={fieldLabel} placeholder={placeholder}
+                ) : <GrowingTextarea disabled={disabled} aria-label={fieldLabel} placeholder={placeholder}
                   value={(value || []).join("\n")} onChange={(event) => change(event.target.value.split("\n"))} />}
                 action={writerAction}
               />
@@ -275,6 +292,7 @@ export default function ProfileForm({
           )}
         </div>
       );
+    }
     const props = {
       disabled,
       "aria-label": fieldLabel,
@@ -283,12 +301,12 @@ export default function ProfileForm({
       onChange: (e) => change(e.target.value || null),
     };
     return (
-      <label key={key}>
+      <label key={key} data-truong={key}>
         {fieldLabel}
         {section==='project' && ['project_name','github_url','project_url'].includes(key) ? (
-          <GrowingTextarea {...props} />
+          <GrowingTextarea {...props} rows={1} />
         ) : ["summary", "original_description"].includes(key) ? (
-          <textarea {...props} rows={5} />
+          <GrowingTextarea {...props} rows={5} />
         ) : (
           <input
             {...props}
@@ -318,7 +336,7 @@ export default function ProfileForm({
   if (section === "contact")
     return (
       <div className="form-grid">
-        {(allowedFields ? allowedFields.filter((key) => spec.properties[key]).map((key) => [key, spec.properties[key]]) : Object.entries(spec.properties)).map(([key, s]) =>
+        {cac_truong(spec).map(([key, s]) =>
           field(key, s, profile.contact[key], (value) =>
             onChange({
               ...profile,
@@ -344,7 +362,7 @@ export default function ProfileForm({
               {label(section)} {index + 1}
             </legend>
             <div className="form-grid">
-              {(allowedFields ? allowedFields.filter((key) => entrySpec.properties[key]).map((key) => [key, entrySpec.properties[key]]) : Object.entries(entrySpec.properties)).map(([key, s]) =>
+              {cac_truong(entrySpec).map(([key, s]) =>
                 field(
                   key,
                   s,
@@ -357,6 +375,7 @@ export default function ProfileForm({
                       ),
                     }),
                   entry,
+                  index,
                 ),
               )}
             </div>

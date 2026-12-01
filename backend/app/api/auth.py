@@ -4,7 +4,7 @@ import time
 from collections import OrderedDict, deque
 from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
-from backend.app.services import auth
+from backend.app.services.accounts import auth
 
 router = APIRouter(prefix='/api/auth', tags=['Accounts'])
 _attempts = OrderedDict()

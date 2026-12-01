@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import ApplicationPanel from "../features/applications/ApplicationPanel.jsx";
 import {formatSalary} from "../features/jobs/formatters.js";
 
@@ -18,8 +18,8 @@ export default function JobDetail({
   evaluation,
   busy,
   error,
+  selectedCVId,
 }) {
-  const [review, setReview] = useState(false);
   if (!job && busy) return <div className="empty-panel" role="status"><h2>Đang tải công việc…</h2><p>Nội dung tin sẽ xuất hiện trước khi có kết quả đánh giá.</p></div>;
   if (!job && error) return <div className="error" role="alert"><h2>Chưa tải được công việc</h2><p>{error}</p><p>Thử lại đánh giá hoặc trở về kết quả tìm kiếm để chọn tin khác.</p></div>;
   if (!job)
@@ -58,18 +58,12 @@ export default function JobDetail({
           </div>
         ))}
       </div>
-      <div className="job-actions">
-        {(job.apply_url || job.source_url) && (
-          <button onClick={() => setReview(!review)}>
-            {review ? "Đóng bước chuẩn bị" : "Chuẩn bị ứng tuyển →"}
-          </button>
-        )}
-      </div>
-      {review && (
+      {(job.apply_url || job.source_url) && (
         <ApplicationPanel
           key={job.posting_id}
           job={job}
           evaluation={evaluation}
+          selectedCVId={selectedCVId}
         />
       )}
       {job.timezone_restrictions?.length > 0 && (

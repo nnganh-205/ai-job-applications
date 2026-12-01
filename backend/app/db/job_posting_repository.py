@@ -2,15 +2,14 @@
 
 import hashlib
 import json
-import os
 import re
-import tempfile
 import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
 from threading import RLock
 from backend.app.core.workspace import storage_path, owner_id
 from backend.app.db import workflow_repository as records
+from backend.app.db.workflow_repository import atomic_json
 from urllib.parse import urlsplit, urlunsplit
 
 from backend.app.db import job_repository
@@ -27,21 +26,6 @@ def utc_now() -> str:
 
 def storage_root() -> Path:
     return job_repository.DEFAULT_JOB_STORAGE / "postings"
-
-
-def atomic_json(path: Path, value: dict) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = None
-    try:
-        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, prefix=".pending-", delete=False) as stream:
-            temporary = Path(stream.name)
-            json.dump(value, stream, ensure_ascii=False, indent=2)
-            stream.flush()
-            os.fsync(stream.fileno())
-        os.replace(temporary, path)
-    finally:
-        if temporary is not None:
-            temporary.unlink(missing_ok=True)
 
 
 def canonical_url(value: str) -> str:
@@ -127,7 +111,7 @@ def list_postings() -> list[JobPosting]:
 
 def search_postings(**filters) -> list[JobPosting]:
     """Push source filters to SQL; keep identical literal search in JSON mode."""
-    from backend.app.services.job_filters import matches
+    from backend.app.services.career.job_filters import matches
     if not database.enabled():
         return [job for job in list_postings() if matches(job, **filters)]
     clauses, params = [], []

@@ -6,6 +6,7 @@ export default function CVVersionNotice({
   cvId,
   postingId,
   allowActions = true,
+  allowTailor = true,
 }) {
   const [status, setStatus] = useState(null),
     [error, setError] = useState(""),
@@ -137,13 +138,13 @@ export default function CVVersionNotice({
                 {busy ? "Đang chuẩn bị…" : "Đánh giá CV mới nhất"}
               </button>
             )}
-            <button
+            {allowTailor && <button
               type="button"
               disabled={busy}
               onClick={() => useLatest("tailor")}
             >
               Điều chỉnh CV mới nhất theo JD
-            </button>
+            </button>}
           </>
         )}
       </div>

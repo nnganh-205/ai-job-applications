@@ -51,7 +51,7 @@ function Action({
       to={to}
     >
       {children}
-      <Icon name="arrow" size={17} />
+      <Icon name="arrow" size={16} />
     </Link>
   );
 }
@@ -92,7 +92,7 @@ export default function HomePage() {
         <div className="zen-stars" aria-hidden="true" />
         <div className="zen-container zen-hero-copy">
           <div className="zen-pill">
-            <span className="zen-status-dot" /> Từ những gì bạn đã làm, đến cơ
+            <span className="zen-status-dot" /> Từ những gì bạn đã làm đến cơ
             hội tiếp theo
           </div>
           <h1 id="zen-hero-title">
@@ -117,11 +117,11 @@ export default function HomePage() {
               <span>Nhiều cách thể hiện</span>
             </div>
             <div>
-              <strong>06 mẫu CV</strong>
+              <strong>15+ mẫu CV</strong>
               <span>Chọn phong cách của bạn</span>
             </div>
             <div>
-              <Icon name="shield" size={23} />
+              <Icon name="shield" size={20} />
               <span>Bạn duyệt mọi thay đổi</span>
             </div>
           </div>
@@ -153,7 +153,7 @@ export default function HomePage() {
           <div className="zen-letter-body">
             <div className="zen-letter-heading">
               <span className="zen-letter-avatar">
-                <Icon name="chat" size={22} />
+                <Icon name="chat" size={18} />
               </span>
               <div>
                 <strong>Một lời nhắn dành cho bạn</strong>
@@ -172,10 +172,10 @@ export default function HomePage() {
                 Chúng mình giúp bạn sắp xếp lại, diễn đạt tốt hơn và nhìn rõ
                 công việc phù hợp.
               </span>{" "}
-              <em>Từng bước một. Theo cách của bạn.</em>
+              <em>Từng bước một, theo cách của bạn</em>
             </p>
             <div className="zen-letter-signature">
-              Đồng hành cùng bạn. <Icon name="chat" size={15} />
+              <span className="zen-status-dot" /> Đồng hành cùng bạn
             </div>
           </div>
         </article>
@@ -197,7 +197,7 @@ export default function HomePage() {
         </p>
         <div className="zen-upload-card">
           <span className="zen-card-glow" aria-hidden="true" />
-          <h3>Mang câu chuyện của bạn vào đây.</h3>
+          <h3>Mang câu chuyện của bạn vào đây</h3>
           <Link className="zen-upload-target" to="/workspace/import">
             <div className="zen-file-icons" aria-hidden="true">
               <img
@@ -239,8 +239,8 @@ export default function HomePage() {
           <article className="zen-feature zen-chat-feature" data-reveal>
             <div className="zen-feature-heading">
               <h2>
-                Trợ lý AI <Icon name="chat" size={26} />
-                <span>Hiểu câu chuyện của bạn.</span>
+                Trợ lý AI
+                <span>Hiểu câu chuyện của bạn</span>
               </h2>
               <p>
                 Gỡ rối từng mục trong CV, đối chiếu yêu cầu công việc và chuẩn
@@ -269,7 +269,7 @@ export default function HomePage() {
               <div className="zen-conversation" key={chat}>
                 <p className="zen-chat-question">{example.question}</p>
                 <div className="zen-chat-answer">
-                  <Icon name="chat" size={21} />
+                  <Icon name="chat" size={18} />
                   <p>{example.answer}</p>
                 </div>
               </div>
@@ -282,7 +282,7 @@ export default function HomePage() {
           <article className="zen-feature zen-edit-feature" data-reveal>
             <div className="zen-feature-heading">
               <h2>
-                Câu chữ chỉn chu.<span>Dấu ấn vẫn là của bạn.</span>
+                Câu chữ chỉn chu<span>Dấu ấn vẫn là của bạn</span>
               </h2>
               <p>
                 Gợi ý ngắn gọn, rõ ý hơn từ thông tin đã nhập. Giữ nguyên vai
@@ -292,7 +292,7 @@ export default function HomePage() {
             <div className="zen-edit-demo">
               <PaperSkeleton />
               <div className="zen-edit-selection">
-                <small>MINH HỌA · KINH NGHIỆM</small>
+                <small>Minh họa · Kinh nghiệm</small>
                 <p>{edited ? chatExamples[0].after : chatExamples[0].before}</p>
                 <i />
                 <i />
@@ -301,7 +301,7 @@ export default function HomePage() {
               </div>
               <div className="zen-suggestion">
                 <span>
-                  <Icon name="chat" size={17} />{" "}
+                  <Icon name="edit" size={16} />
                   {edited
                     ? "Gọn hơn, vẫn đúng thông tin gốc"
                     : "Một câu rõ hơn đang chờ bạn"}
@@ -316,7 +316,7 @@ export default function HomePage() {
         </div>
         <div className="zen-center-action" data-reveal>
           <Action to="/workspace/assistant">Mở trợ lý của bạn</Action>
-          <small>Thông tin thật. Quyết định của bạn.</small>
+          <small>Thông tin thật, quyết định của bạn</small>
         </div>
       </section>
 
@@ -368,7 +368,7 @@ export default function HomePage() {
                       : "Một cột · Gọn gàng"}
                   </span>
                 </div>
-                <Icon name="diagonal" size={20} />
+                <Icon name="diagonal" size={16} />
               </div>
             </Link>
           ))}
@@ -389,7 +389,7 @@ export default function HomePage() {
               {text}
             </span>
           ))}
-          <Icon name="chat" size={42} />
+          <Icon name="file" size={32} />
         </div>
         <h2 id="zen-role-title">
           Dành cho những người
@@ -407,7 +407,6 @@ export default function HomePage() {
               <div key={copy} aria-hidden={copy === 1 ? true : undefined}>
                 {roles.map((role) => (
                   <span key={role}>
-                    <Icon name="chat" size={15} />
                     {role}
                   </span>
                 ))}
@@ -449,10 +448,10 @@ export default function HomePage() {
                 >
                   <div className="zen-job-top">
                     <span>
-                      <Icon name="briefcase" size={20} />
+                      <Icon name="briefcase" size={18} />
                     </span>
                     <small>{job.company || "Công ty chưa công bố"}</small>
-                    <Icon name="diagonal" size={17} />
+                    <Icon name="diagonal" size={16} />
                   </div>
                   <h3>{job.title}</h3>
                   <p>
@@ -461,7 +460,7 @@ export default function HomePage() {
                   </p>
                   <div className="zen-job-bottom">
                     <strong>{formatSalary(job)}</strong>
-                    <span>Xem chi tiết →</span>
+                    <span>Xem chi tiết</span>
                   </div>
                 </Link>
               ))}
@@ -494,7 +493,7 @@ export default function HomePage() {
               <input
                 type="search"
                 aria-label="Tìm câu hỏi thường gặp"
-                placeholder="Tìm câu hỏi của bạn..."
+                placeholder="Tìm câu hỏi"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
@@ -521,7 +520,7 @@ export default function HomePage() {
           </div>
           <aside className="zen-faq-aside">
             <span className="zen-aside-icon">
-              <Icon name="chat" size={25} />
+              <Icon name="chat" size={20} />
             </span>
             <h3>Bạn đã sẵn sàng?</h3>
             <p>
@@ -531,7 +530,7 @@ export default function HomePage() {
             </p>
             <Action />
             <div className="zen-shortcuts">
-              <span>KHÁM PHÁ NHANH</span>
+              <span>Khám phá nhanh</span>
               <Link to="/templates">
                 Mẫu CV <Icon name="arrow" size={14} />
               </Link>

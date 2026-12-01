@@ -25,8 +25,9 @@ class TemplateDesign(BaseModel):
     @model_validator(mode='after')
     def preserve_data_sections(self):
         keys = self.main_sections + self.sidebar_sections
-        if len(keys) != len(SECTION_KEYS) or set(keys) != set(SECTION_KEYS):
-            raise ValueError('Mỗi nhóm dữ liệu phải xuất hiện đúng một lần trong bố cục.')
+        # Ẩn mục chỉ tác động trình bày; CVDocument và form vẫn giữ đủ dữ liệu.
+        if len(keys) != len(set(keys)):
+            raise ValueError('Mỗi nhóm dữ liệu chỉ được xuất hiện tối đa một lần trong bố cục.')
         if not self.main_sections:
             raise ValueError('Cột chính cần có ít nhất một nhóm dữ liệu.')
         if self.layout == 'one-column' and self.sidebar_sections:

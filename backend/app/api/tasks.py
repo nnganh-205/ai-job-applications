@@ -1,24 +1,13 @@
-from typing import Annotated,Literal
+from typing import Annotated
 from uuid import uuid4
-from fastapi import APIRouter,Header,Path,Query
-from backend.app.schemas.cv import CVStart
+from fastapi import APIRouter,Header,Path
 from backend.app.schemas.dashboard import EvaluateRequest
 from backend.app.api.dashboard import execute
-from backend.app.services import tasks
+from backend.app.services.background import tasks
 
 router=APIRouter(prefix='/api/tasks',tags=['Background tasks'])
 TaskID=Annotated[str,Path(pattern=r'^task_[a-f0-9]{32}$')]
 Key=Annotated[str|None,Header(alias='Idempotency-Key',pattern=r'^[A-Za-z0-9_-]{1,128}$')]
-
-
-@router.get('')
-def list_recent(kind:Literal['cv','evaluate','interview','assistant']|None=None,profile_id:Annotated[str|None,Query(pattern=r'^[A-Za-z0-9_-]{1,128}$')]=None):
-    return execute(tasks.list_recent,kind,profile_id)
-
-
-@router.post('/cv',status_code=202)
-def cv(request:CVStart,idempotency_key:Key=None):
-    return execute(tasks.submit,'cv',request.model_dump(mode='json'),idempotency_key or uuid4().hex)
 
 
 @router.post('/evaluate/{posting_id}',status_code=202)

@@ -107,13 +107,21 @@ export default function ResumeFormBuilder({
   onTemplateChange,
   onPhotoUpload,
   onPhotoRemove,
+  originalSource,
+  originalUrl,
+  onPreserveOriginal,
 }) {
-  const groups = template?.form_sections ? template.form_sections.map((key) => GROUPS.find((group) => group[0] === key)).filter(Boolean) : GROUPS;
+  const nhom_theo_mau = template?.form_sections
+    ?.map((ten) => GROUPS.find((nhom) => nhom[0] === ten))
+    .filter(Boolean);
+  const groups = nhom_theo_mau?.length ? nhom_theo_mau : GROUPS;
   const [templateOpen, setTemplateOpen] = useState(false);
   const templateDialog = useRef(null);
   useEffect(() => {
     if (templateOpen) templateDialog.current?.showModal();
-    return () => { if (templateDialog.current?.open) templateDialog.current.close(); };
+    return () => {
+      if (templateDialog.current?.open) templateDialog.current.close();
+    };
   }, [templateOpen]);
   const pageRef = useRef(null),
     toolbarRef = useRef(null);
@@ -136,16 +144,22 @@ export default function ResumeFormBuilder({
     return () => observer.disconnect();
   }, []);
   const [active, setActive] = useState(
-    profile.experience.length
+    profile.experience?.length
       ? "experience"
-      : profile.project.length
+      : profile.project?.length
         ? "project"
         : "contact",
   );
   const [indices, setIndices] = useState({}),
     [showPreview, setShowPreview] = useState(false),
     [writerAction, setWriterAction] = useState(null);
-  const meta = groups.find((g) => g[0] === active) || groups[0];
+  const chi_so_nhom = groups.findIndex((nhom) => nhom[0] === active);
+  const meta = groups[chi_so_nhom] || groups[0];
+  const nhom_truoc = groups[chi_so_nhom - 1];
+  const nhom_sau = groups[chi_so_nhom + 1];
+  useEffect(() => {
+    if (chi_so_nhom === -1) select(groups[0][0]);
+  }, [active, template?.form_sections]);
   const entries = Array.isArray(profile[active]) ? profile[active] : [];
   const index = Math.min(indices[active] || 0, Math.max(0, entries.length - 1));
   const entry = entries[index] || {};
@@ -159,19 +173,28 @@ export default function ResumeFormBuilder({
     setActive(section);
     setWriterAction(null);
   }
+  function chon_muc(chi_so) {
+    setIndices((hien_tai) => ({ ...hien_tai, [active]: chi_so }));
+    setWriterAction(null);
+  }
   function add() {
-    onChange({ ...profile, [active]: [...entries, {}] });
-    setIndices({ ...indices, [active]: entries.length });
+    onChange({
+      ...profile,
+      [active]: [...entries, { id: crypto.randomUUID() }],
+    });
+    chon_muc(entries.length);
   }
-  function remove() {
-    onChange({ ...profile, [active]: entries.filter((_, i) => i !== index) });
-    setIndices({ ...indices, [active]: Math.max(0, index - 1) });
+  function remove(itemIndex = index) {
+    onChange({ ...profile, [active]: entries.filter((_, i) => i !== itemIndex) });
+    chon_muc(Math.max(0, itemIndex - 1));
   }
-  function reorder(delta) {
+  function reorder(delta, itemIndex = index) {
+    const dich = itemIndex + delta;
+    if (dich < 0 || dich >= entries.length) return;
     const next = [...entries];
-    [next[index], next[index + delta]] = [next[index + delta], next[index]];
+    [next[itemIndex], next[dich]] = [next[dich], next[itemIndex]];
     onChange({ ...profile, [active]: next });
-    setIndices({ ...indices, [active]: index + delta });
+    chon_muc(dich);
   }
   function optimize(check) {
     setWriterAction({
@@ -253,6 +276,11 @@ export default function ResumeFormBuilder({
           </button>
         ))}
       </nav>
+      {originalSource && <section className="original-import-choice" aria-label="CV gốc">
+        <div><strong>Giữ nguyên CV gốc</strong><p>Giữ bố cục, phông chữ và hình thức của file đã tải lên. Thông tin đã tách vẫn dùng cho các tính năng AI.</p></div>
+        <a href={originalUrl} target="_blank" rel="noreferrer">Xem CV gốc</a>
+        <button type="button" disabled={busy || !ready} onClick={onPreserveOriginal}>Giữ nguyên CV gốc</button>
+      </section>}
       {error && (
         <p className="error compose-notice" role="alert">
           {error}
@@ -296,33 +324,7 @@ export default function ResumeFormBuilder({
             )}
           </div>
           <div className="compose-entry-list">
-            {entries.map((e, i) => (
-              <button
-                key={e.id || i}
-                className={i === index ? "selected" : ""}
-                onClick={() => {
-                  setIndices({ ...indices, [active]: i });
-                  setWriterAction(null);
-                }}
-              >
-                <Icon name={meta[2]} size={15} />
-                <span>
-                  <strong>{entryTitle(e, active, i)}</strong>
-                  <small>
-                    {[
-                      e.company || e.role || e.major || e.organization,
-                      e.start_date,
-                      e.end_date,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ") || "Bổ sung thông tin"}
-                  </small>
-                </span>
-                <span className="compose-entry-index">
-                  {String(i + 1).padStart(2, "0")}
-                </span>
-              </button>
-            ))}
+            {Array.isArray(profile[active]) && <p>{entries.length} mục được liệt kê trong phần {meta[1].toLowerCase()}.</p>}
           </div>
           {narrative && entries.length > 0 && (
             <section className="compose-checks">
@@ -358,37 +360,9 @@ export default function ResumeFormBuilder({
           <header className="compose-editor-heading">
             <div>
               <h1>
-                {entries.length ? entryTitle(entry, active, index) : meta[1]}
+                {meta[1]}
               </h1>
             </div>
-            {entries.length > 0 && (
-              <div className="compose-entry-tools">
-                <button
-                  title="Đưa lên"
-                  aria-label="Đưa mục lên"
-                  disabled={disabled || index === 0}
-                  onClick={() => reorder(-1)}
-                >
-                  ↑
-                </button>
-                <button
-                  title="Đưa xuống"
-                  aria-label="Đưa mục xuống"
-                  disabled={disabled || index === entries.length - 1}
-                  onClick={() => reorder(1)}
-                >
-                  ↓
-                </button>
-                <button
-                  aria-label="Xóa mục đang chọn"
-                  disabled={disabled}
-                  onClick={remove}
-                >
-                  <Icon name="close" size={14} />
-                  <span>Xóa</span>
-                </button>
-              </div>
-            )}
           </header>
           {Array.isArray(profile[active]) && !entries.length ? (
             <div className="compose-empty">
@@ -410,37 +384,80 @@ export default function ResumeFormBuilder({
               <label>Ảnh đại diện<input type="file" accept="image/jpeg,image/png,image/webp" disabled={disabled} onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) onPhotoUpload(file); }} /></label>
               {presentation?.photo_asset_id && <button type="button" disabled={disabled} onClick={onPhotoRemove}>Bỏ ảnh</button>}
             </section>}
-            <ProfileForm
-              key={active + "-" + index}
-              profile={profile}
-              initialProfile={initialProfile}
-              schema={schema}
-              section={active}
-              allowedFields={active === "contact" ? template?.contact_fields : template?.entry_fields?.[active]}
-              onChange={onChange}
-              disabled={disabled}
-              compact
-              entryIndex={index}
-              hideEntryActions
-              hideAdd
-              writerAction={writerAction}
-            />
+            {(Array.isArray(profile[active]) ? entries : [null]).map((muc, chi_so) => (
+              <div
+                className="compose-entry"
+                key={active + "-" + (muc?.id || chi_so)}
+                onFocus={() => {
+                  if (muc && chi_so !== index) chon_muc(chi_so);
+                }}
+              >
+                {muc && (
+                  <div className="compose-entry-tools">
+                    <strong>{entryTitle(muc, active, chi_so)}</strong>
+                    <button
+                      type="button"
+                      aria-label={`Đưa mục ${chi_so + 1} lên`}
+                      disabled={disabled || chi_so === 0}
+                      onClick={() => reorder(-1, chi_so)}
+                    >
+                      ↑
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Đưa mục ${chi_so + 1} xuống`}
+                      disabled={disabled || chi_so === entries.length - 1}
+                      onClick={() => reorder(1, chi_so)}
+                    >
+                      ↓
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Xóa mục ${chi_so + 1}`}
+                      disabled={disabled}
+                      onClick={() => remove(chi_so)}
+                    >
+                      Xóa
+                    </button>
+                  </div>
+                )}
+                <ProfileForm
+                  profile={profile}
+                  initialProfile={initialProfile}
+                  schema={schema}
+                  section={active}
+                  allowedFields={
+                    active === "contact"
+                      ? template?.contact_fields
+                      : template?.entry_fields?.[active]
+                  }
+                  onChange={onChange}
+                  disabled={disabled}
+                  compact
+                  entryIndex={muc ? chi_so : null}
+                  hideEntryActions
+                  hideAdd
+                  writerAction={chi_so === index ? writerAction : null}
+                />
+              </div>
+            ))}
+            {Array.isArray(profile[active]) && (
+              <button type="button" disabled={disabled} onClick={add}>
+                + Thêm {meta[1].toLowerCase()}
+              </button>
+            )}
             </>
           )}
           <footer className="compose-editor-footer">
             <div>
               <button
-                disabled={groups.findIndex((g) => g[0] === active) === 0}
-                onClick={() =>
-                  select(
-                    groups[groups.findIndex((g) => g[0] === active) - 1][0],
-                  )
-                }
+                disabled={!nhom_truoc}
+                onClick={() => select(nhom_truoc[0])}
               >
                 ← Phần trước
               </button>
               {active === "summary" && onTemplateChange && <button type="button" onClick={() => setTemplateOpen(true)} disabled={busy}>Đổi mẫu CV</button>}
-              {active === "summary" ? (
+              {!nhom_sau ? (
                 <button
                   className="compose-finish"
                   disabled={busy || !ready}
@@ -450,11 +467,7 @@ export default function ResumeFormBuilder({
                 </button>
               ) : (
                 <button
-                  onClick={() =>
-                    select(
-                      groups[groups.findIndex((g) => g[0] === active) + 1][0],
-                    )
-                  }
+                  onClick={() => select(nhom_sau[0])}
                 >
                   Phần tiếp theo →
                 </button>

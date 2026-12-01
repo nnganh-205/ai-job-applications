@@ -211,7 +211,7 @@ export default function ResumeLibrary({ embedded = false }) {
             <Link
               className="resume-card-preview"
               to={"/workspace/resumes/" + r.resume_id + "/edit"}
-              aria-label={"Chỉnh sửa " + r.title}
+              aria-label={(r.original_source ? "Xem " : "Chỉnh sửa ") + r.title}
             >
               <div className="resume-preview-paper">
                 <CVPreviewFrame
@@ -221,7 +221,7 @@ export default function ResumeLibrary({ embedded = false }) {
                 />
               </div>
               <span className="resume-preview-cta">
-                <Icon name="edit" size={16} /> Tiếp tục chỉnh sửa
+                <Icon name="edit" size={16} /> {r.original_source ? "Xem CV gốc" : "Tiếp tục chỉnh sửa"}
               </span>
             </Link>
             <div className="resume-card-body">
@@ -232,7 +232,7 @@ export default function ResumeLibrary({ embedded = false }) {
                     "status-pill " + (r.latest_cv_id ? "completed" : "draft")
                   }
                 >
-                  {r.has_editing_draft
+                  {r.original_source ? "CV gốc" : r.has_editing_draft
                     ? "Đang chỉnh sửa"
                     : r.latest_cv_id
                       ? "Có bản PDF đã xuất"
@@ -250,8 +250,9 @@ export default function ResumeLibrary({ embedded = false }) {
               )}
               <div className="resume-card-actions">
                 <Link to={"/workspace/resumes/" + r.resume_id + "/edit"}>
-                  <Icon name="edit" size={15} /> Chỉnh sửa
+                  <Icon name="edit" size={15} /> {r.original_source ? "Xem CV gốc" : "Chỉnh sửa"}
                 </Link>
+                {r.original_source && <a href={`/api/resumes/${r.resume_id}/original?download=true`}><Icon name="download" size={15} /> Tải bản gốc</a>}
                 {r.latest_cv_id && (
                   <a href={"/api/cv/versions/" + r.latest_cv_id + "/pdf"}>
                     <Icon name="download" size={15} /> PDF đã xuất

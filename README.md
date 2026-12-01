@@ -14,38 +14,51 @@ frontend/
 backend/
   app/api/          REST endpoints hiện có
   app/core/         Cấu hình môi trường
-  app/db/           PostgreSQL, migration và repository
+  app/db/           PostgreSQL, schema.sql và repository
   app/schemas/      Pydantic schemas
-  app/services/     Nghiệp vụ và tác vụ nền
-  tests/            Kiểm tra backend
+  app/services/     Nghiệp vụ theo nhóm chức năng
+    accounts/       Tài khoản và quản trị
+    profiles/       Đọc CV gốc và quản lý hồ sơ
+    cv/             Thư viện CV, phiên bản và biên tập nội dung
+    templates/      Mẫu CV, xem trước và xuất PDF
+    career/         Tuyển dụng, đối chiếu JD, ứng tuyển và phỏng vấn
+    conversation/   Trợ lý AI và thu thập dữ kiện qua hội thoại
+    background/     Hàng đợi và tiến độ tác vụ
+    knowledge.py    Tài liệu phục vụ RAG
 ai/
   agents/           Phân tích CV, JD và matching
   graph/            Luồng xử lý AI
-  llm/              Kết nối Ollama
+  llm/              Kết nối mô hình theo cấu hình
   prompts/          Prompt cho từng tác vụ
   training/         Chuẩn bị và rà soát dữ liệu
   colab/            Notebook, mã train và checkpoint 8B
   models/           Model/adapter cục bộ
   data/             Nguồn và các tập dữ liệu AI
   rag/              PDF luật lao động, OCR và tìm nguồn cho chatbot
-scripts/           Công cụ nhập dữ liệu và kiểm tra thủ công
-output/            Gói dữ liệu Colab đang dùng, ghi chú dự án; kết quả kiểm tra được tạo khi chạy scripts
+checkpoint/        Bộ kiểm thử, công cụ kiểm tra và tài liệu lưu riêng
 docker-compose.yml PostgreSQL cục bộ
 .env.example       Mẫu biến môi trường
 requirements.txt   Thư viện Python
 ```
 
-Frontend hiện dùng **JavaScript**, nên không có `types/` TypeScript. Backend hiện dùng worker nội bộ, chưa dùng Celery, Redis, Qdrant hoặc JWT; không tạo thư mục và dịch vụ rỗng cho chúng. API giữ đường dẫn `/api/...` để frontend và dữ liệu hiện có hoạt động như trước.
+Frontend hiện dùng **JavaScript**, nên không có `types/` TypeScript. Backend hiện dùng worker nội bộ, chưa dùng Celery, Redis, Qdrant hoặc JWT; không tạo thư mục và dịch vụ rỗng cho chúng. Các API hiện có được liệt kê tại `/docs`. Giao diện tải CV qua `/api/profiles/extract` và mở bản nháp qua `/api/profiles/{thread_id}/form-draft`. Đối chiếu từ trang việc làm dùng `POST /api/tasks/evaluate/{posting_id}`, còn biên tập nội dung CV dùng nhóm `/api/resumes`.
 
-## Chạy cục bộ
+## Chạy KLTN lần đầu
 
-1. Khởi động PostgreSQL: `docker compose up -d db`.
-2. Sao chép `.env.example` thành `.env` và điền cấu hình. Backend tự đọc `.env` ở thư mục gốc khi khởi động; biến đã export trong terminal được ưu tiên.
-3. Cài Python dependencies từ `requirements.txt` trong môi trường Python của dự án.
-4. Trong `frontend/`, chạy `bun install` và `bun --bun run build`.
-5. Từ thư mục gốc, chạy `python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8013`.
+```sh
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+test -f .env || cp .env.example .env
 
-Mở `http://127.0.0.1:8013`. Các tính năng AI cần Ollama và model đã cấu hình trong `.env.example`.
+docker compose up -d --wait db
+# Chỉ nạp schema khi database còn trống.
+docker compose exec -T db psql -X -v ON_ERROR_STOP=1 --single-transaction \
+  -U kltn_demo -d kltn_demo < backend/app/db/schema.sql
+
+(cd frontend && bun install --frozen-lockfile && bun --bun run build)
+python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8013
+```
 
 ## Tài khoản và không gian cá nhân
 
@@ -61,10 +74,10 @@ Không lưu mật khẩu hoặc token phiên trong localStorage. Khi triển kha
 
 Hồ sơ, CV, ảnh, hội thoại, phỏng vấn, tin đã lưu và tác vụ được tách theo tài khoản.
 Dữ liệu demo cũ vẫn giữ nguyên trong namespace cũ, không tự gán cho người đăng ký đầu tiên.
-Backend tự chạy các migration bổ sung khi khởi động ở chế độ PostgreSQL. Chế độ JSON
+Ở chế độ PostgreSQL, backend dùng các bảng đã được khởi tạo bằng `schema.sql`. Chế độ JSON
 lưu tài khoản trong `backend/storage/accounts.sqlite3`; có thể đổi bằng `AUTH_SQLITE_PATH`.
 
-Kiểm thử tài khoản không gọi mô hình: `KLTN_ENV_FILE=/dev/null python -B -m unittest backend.tests.test_auth`.
+Kiểm thử tài khoản không gọi mô hình: `KLTN_ENV_FILE=/dev/null python -B -m unittest checkpoint.tests.backend.test_auth`.
 
 ## Trang quản trị
 
@@ -107,9 +120,9 @@ Ba cột Tài liệu có cùng chiều cao và cuộn độc lập để giữ b
 Mục Sự kiện được gỡ khỏi thanh điều hướng, footer và API công khai; `/events` chuyển
 về trang chủ. Lịch sử sự kiện nghiệp vụ trong quy trình ứng tuyển vẫn được giữ nguyên.
 
-Kiểm thử quản trị không gọi mô hình: `KLTN_ENV_FILE=/dev/null python -B -m unittest backend.tests.test_admin`.
+Các kiểm thử quản trị và dữ liệu dùng trong quá trình phát triển được lưu tại `checkpoint/tests/backend`.
 
-Với máy M2/RAM 16 GB, thoát ứng dụng Ollama trước rồi chạy `sh scripts/serve_ollama.sh` từ thư mục gốc. Script bật Flash Attention, KV cache q8_0, context mặc định 8K và chỉ nạp một model cùng lúc để giảm bộ nhớ. Backend tự tăng context cho tài liệu dài; model vẫn là Qwen3 8B. Không chạy script khi một Ollama server khác còn chiếm cổng 11434. Các tuỳ chọn server này không có hiệu lực chỉ bằng việc thêm vào `.env.example` của backend.
+Với máy M2/RAM 16 GB, thoát ứng dụng Ollama trước rồi chạy `sh checkpoint/scripts/serve_ollama.sh` từ thư mục gốc. Script bật Flash Attention, KV cache q8_0, context mặc định 8K và chỉ nạp một model cùng lúc để giảm bộ nhớ. Backend tự tăng context cho tài liệu dài; model vẫn là Qwen3 8B. Không chạy script khi một Ollama server khác còn chiếm cổng 11434. Các tuỳ chọn server này không có hiệu lực chỉ bằng việc thêm vào `.env.example` của backend.
 
 Luồng import CV dùng schema trích xuất gọn, không yêu cầu model chép lại một bullet vào nhiều trường. Kết quả thành công của cùng nội dung được tái sử dụng trong bộ nhớ tối đa 10 phút/8 CV trên mỗi tiến trình backend; upload đồng thời cùng CV dùng chung lượt trích xuất. Các phiên và dữ liệu form vẫn độc lập. Khởi động lại backend để áp dụng thay đổi code nếu không dùng `--reload`.
 
@@ -131,7 +144,7 @@ Dùng đúng môi trường Python của dự án (`conda activate kltn` nếu c
 
 `GROQ_TASKS` chỉ chuyển những tác vụ được liệt kê sang Groq. Mặc định để trống vẫn dùng Ollama. Các task hợp lệ: `default,profile,jd,update,cv,form,interview,assistant,writer,verifier`. Model fine-tune vẫn phục vụ `writer` local nếu không đưa task này vào danh sách. Chuyển thêm task cần chủ động thêm vào danh sách. Groq dùng JSON Schema best-effort, sau đó luôn kiểm tra lại bằng Pydantic và các quy tắc dữ kiện hiện có. Hết quota trả thông báo chờ, không tự chuyển sang model local hoặc dịch vụ trả phí.
 
-Để quay về local, đặt `GROQ_TASKS=` trong `.env`, bỏ biến `GROQ_TASKS` đã export nếu có, rồi khởi động lại backend. Việc chỉ thêm key không tự gửi dữ liệu lên cloud; routing chỉ bật khi `GROQ_TASKS` có task tương ứng. Khi bật, nội dung cần thiết của task đó sẽ được gửi đến Groq. Khi chạy unit tests độc lập với cấu hình thật, dùng `KLTN_ENV_FILE=/dev/null python -B -m unittest discover -s backend/tests`.
+Để quay về local, đặt `GROQ_TASKS=` trong `.env`, bỏ biến `GROQ_TASKS` đã export nếu có, rồi khởi động lại backend. Việc chỉ thêm key không tự gửi dữ liệu lên cloud; routing chỉ bật khi `GROQ_TASKS` có task tương ứng. Khi bật, nội dung cần thiết của task đó sẽ được gửi đến Groq.
 
 ## Cloudflare Workers AI
 
@@ -154,7 +167,7 @@ GROQ_UPDATE_MODEL=openai/gpt-oss-20b
 Sau khi đổi `.env`, khởi động lại backend. Để kiểm tra một task bằng dữ liệu giả lập và đúng một lần gọi API, chạy một lệnh, ví dụ:
 
 ```sh
-python -B -m scripts.check_cloudflare --task jd
+python -B -m checkpoint.scripts.check_cloudflare --task jd
 ```
 
 Các lựa chọn là `jd`, `interview`, `cv`, `verifier`. Lệnh không tự thử lại khi lỗi, không sửa CV/hồ sơ và không hiển thị token. Unit tests dùng MockTransport, không tiêu hao API thật.

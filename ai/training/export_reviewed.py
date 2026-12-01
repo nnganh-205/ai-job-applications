@@ -6,7 +6,7 @@ from pathlib import Path
 from ai.training.review_pack import assert_isolated,load_verified
 from ai.training.prepare_data import validate_example
 from ai.prompts.cv_prompt import CV_REVIEW_PROMPT,CV_PROMPT_VERSION
-from ai.agents.cv_grounding import job_brief,catalog_context,GUARD_VERSION
+from ai.agents.cv_agent import job_brief,catalog_context,GUARD_VERSION
 from backend.app.schemas.job import JobRequirements
 
 POLICY='cv-identity-and-jd-group-v1'
@@ -86,7 +86,7 @@ def validate_content(packet):
         if not catalog or not packet.get('source_resume_text'):raise ValueError('Missing matching source')
         return requirements
     from backend.app.schemas.cv import CVPlan
-    from ai.agents.cv_grounding import grounded_rewrite as review_text_valid
+    from ai.agents.cv_agent import grounded_rewrite as review_text_valid
     plan=CVPlan.model_validate(annotation.get('cv_plan'))
     if not plan.selected_refs or len(set(plan.selected_refs))!=len(plan.selected_refs) or any(ref not in catalog for ref in plan.selected_refs):
         raise ValueError('Chọn ít nhất một bullet nguồn, không trùng lặp')

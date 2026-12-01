@@ -2,9 +2,10 @@
 .zen-laptop-stage {
   --laptop-scale: 1;
   position: relative;
-  margin-top: 70px;
+  margin-top: 72px;
   height: calc(1800px * var(--laptop-scale));
-  background: linear-gradient(180deg, #9987f6, #c9bdfb 20%, #fff 44%);
+  /* Night ink giving way to morning paper as the CV leaves the screen. */
+  background: linear-gradient(180deg, #0b1630, #1d2d52 14%, #8d9cc4 28%, #e4e3df 40%, #f7f4ee 48%);
   overflow: clip;
   isolation: isolate;
 }
@@ -36,10 +37,10 @@
   border: 1.2cqw solid #060608;
   border-bottom-width: 2.4cqw;
   border-radius: 2.2cqw 2.2cqw 0.9cqw 0.9cqw;
-  background: #0c0e1d;
+  background: #0b1630;
   box-shadow:
-    0 0 0 1px #45424b,
-    inset 0 0 0 1px #272330;
+    0 0 0 1px #45464b,
+    inset 0 0 0 1px #24262d;
   overflow: hidden;
   transform: perspective(800px) rotateX(-25deg);
   transform-origin: center bottom;
@@ -79,14 +80,14 @@
   height: 0.5cqw;
   border-radius: 50%;
   background: #343343;
-  box-shadow: 0 0 0.4cqw #627292;
+  box-shadow: none;
   z-index: 3;
 }
 .zen-laptop-app {
   height: 100%;
-  color: #a9a5bc;
+  color: #a6a9b4;
   overflow: hidden;
-  background: #0f1121;
+  background: #0f1d38;
 }
 .zen-laptop-app-bar {
   height: 5.2cqw;
@@ -101,13 +102,13 @@
   display: flex;
   align-items: center;
   gap: 0.6cqw;
-  color: #eee6ff;
+  color: #ece9e2;
   font-size: 1.7cqw;
 }
 .zen-laptop-app-bar .icon {
   width: 1.8cqw;
   height: 1.8cqw;
-  color: #ae8bf5;
+  color: #a6a9b4;
 }
 .zen-laptop-avatar {
   margin-left: auto;
@@ -115,7 +116,7 @@
   height: 2.2cqw;
   display: grid;
   place-items: center;
-  background: #b098cb;
+  background: #3159d9;
   border-radius: 50%;
   color: white;
   font-size: 1cqw;
@@ -137,7 +138,7 @@
 .zen-laptop-app-tools > small {
   font-size: 1cqw;
   margin-left: 1cqw;
-  color: #676980;
+  color: #7d8394;
 }
 .zen-laptop-export {
   margin-left: auto;
@@ -146,8 +147,8 @@
   gap: 0.5cqw;
   padding: 0.7cqw 1cqw;
   border-radius: 0.5cqw;
-  background: #8553e7;
-  color: #eee6ff;
+  background: #3159d9;
+  color: #fff;
   font-size: 1.1cqw;
 }
 .zen-laptop-export .icon {
@@ -161,7 +162,7 @@
 }
 .zen-laptop-preview {
   padding: 2cqw 3cqw 0;
-  background: #191b2d;
+  background: #0b1630;
   overflow: hidden;
 }
 .zen-laptop-preview > img {
@@ -185,23 +186,23 @@
 }
 .zen-laptop-editor-tabs > b {
   padding: 0.7cqw 1.1cqw;
-  background: #8252df;
+  background: #172744;
   border-radius: 0.6cqw;
-  color: #eee6ff;
+  color: #ece9e2;
   font-weight: 500;
 }
 .zen-laptop-editor-tabs > .icon {
   margin-left: auto;
   width: 1.6cqw;
   height: 1.6cqw;
-  color: #b68ef1;
+  color: #8ea8f2;
 }
 .zen-laptop-field {
   margin-bottom: 1.4cqw;
   border: 1px solid #ffffff0e;
   border-radius: 0.8cqw;
   padding: 1.3cqw;
-  background: #151729;
+  background: #172744;
   font-size: 1.2cqw;
 }
 .zen-laptop-field > span {
@@ -211,14 +212,14 @@
   gap: 1cqw;
 }
 .zen-laptop-field small {
-  color: #b694f3;
+  color: #7d8394;
   font-size: 1.5cqw;
 }
 .zen-laptop-field > i {
   display: block;
   height: 1.5cqw;
   border: 1px solid #ffffff0b;
-  background: #0e1020;
+  background: #0b1630;
   border-radius: 0.3cqw;
   margin-top: 1cqw;
 }
@@ -229,7 +230,7 @@
   display: flex;
   align-items: center;
   gap: 0.5cqw;
-  color: #726780;
+  color: #7d8394;
   font-size: 0.9cqw;
 }
 .zen-laptop-source-note > .icon {
@@ -282,7 +283,7 @@
   background: #151516;
   border: 1px solid #525157;
   border-radius: 1cqw;
-  box-shadow: 0 0 1cqw #ccc3;
+  box-shadow: none;
 }
 .zen-laptop-key-row {
   display: flex;
@@ -366,17 +367,17 @@
   padding-top: calc(30px * var(--laptop-scale));
 }
 .zen-laptop-paper-caption > span {
-  color: #9a85bd;
-  font-size: 9px;
-  letter-spacing: 0.16em;
+  color: #5e5a52;
+  font-size: 13px;
 }
 .zen-home .zen-laptop-paper-caption > h3 {
-  color: #292235;
-  font-size: clamp(24px, 3vw, 42px);
-  font-weight: 500;
-  letter-spacing: -1.4px;
-  line-height: 1.45;
-  margin: 17px 0 0;
+  color: #1f1b16;
+  font-family: var(--z-serif);
+  font-size: clamp(28px, 3vw, 44px);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  margin: 16px 0 0;
 }
 .zen-laptop-hands {
   position: absolute;
@@ -401,10 +402,10 @@
     margin-top: 35px;
   }
   .zen-laptop-paper-caption > span {
-    font-size: 7px;
+    font-size: 12px;
   }
   .zen-home .zen-laptop-paper-caption > h3 {
-    font-size: 23px;
+    font-size: 24px;
     margin-top: 8px;
   }
 }

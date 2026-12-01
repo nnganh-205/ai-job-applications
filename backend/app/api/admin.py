@@ -2,7 +2,9 @@ from typing import Literal
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from backend.app.schemas.template_design import TemplateDesign
-from backend.app.services import administration as admin, knowledge, template_catalog
+from backend.app.services.accounts import administration as admin
+from backend.app.services import knowledge
+from backend.app.services.templates import template_catalog
 
 
 def require_admin(request: Request):
@@ -60,6 +62,23 @@ class Template(BaseModel):
         if bool(self.design) == bool(self.base_template):
             raise ValueError('Chọn cấu hình thiết kế mới hoặc bố cục có sẵn.')
         return self
+
+
+class LapChiMuc(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    expected_version: int = Field(ge=1)
+
+
+class CauHinhMay(BaseModel):
+    model_config = ConfigDict(extra='forbid', allow_inf_nan=False)
+    ten_may: str = Field(min_length=1, max_length=100)
+    ma_may: str = Field(default='', max_length=100)
+    don_gia_gio_usd: float = Field(ge=0, le=10000)
+    ngan_sach_usd: float = Field(ge=0, le=1000000)
+    gio_bat_dau: str | None = None
+    dang_tinh_phi: bool = False
+    ghi_chu: str = Field(default='', max_length=1000)
+    expected_revision: int = Field(ge=0)
 
 
 class DeleteTemplate(BaseModel):
@@ -165,3 +184,28 @@ def update(document_id: str, payload: Document, actor: str = Depends(require_adm
 @router.patch('/knowledge/{document_id}/status')
 def status(document_id: str, payload: StatusChange, actor: str = Depends(require_admin)):
     return execute(knowledge.change_status, actor, document_id, payload.status, payload.expected_version)
+
+
+@router.post('/knowledge/{document_id}/lap-chi-muc')
+def lap_chi_muc(document_id: str, payload: LapChiMuc, actor: str = Depends(require_admin)):
+    return execute(knowledge.lap_chi_muc, actor, document_id, payload.expected_version)
+
+
+@router.get('/users/{user_id}')
+def chi_tiet_tai_khoan(user_id: str):
+    return execute(admin.chi_tiet_tai_khoan, user_id)
+
+
+@router.post('/users/{user_id}/thu-hoi-phien')
+def thu_hoi_phien(user_id: str, actor: str = Depends(require_admin)):
+    return execute(admin.thu_hoi_phien, actor, user_id)
+
+
+@router.get('/may-chu')
+def tinh_trang_may():
+    return execute(admin.tinh_trang_may)
+
+
+@router.put('/may-chu')
+def luu_cau_hinh_may(payload: CauHinhMay, actor: str = Depends(require_admin)):
+    return execute(admin.luu_cau_hinh_may, actor, payload.model_dump())

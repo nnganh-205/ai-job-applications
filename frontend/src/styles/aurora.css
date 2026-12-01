@@ -69,7 +69,7 @@
 }
 .aurora-shell :is(.search-filters, .job-card, .job-detail, .company-info-card,
   .jobs-help, .template-card, .gallery-hero, .template-expanded,
-  .events-page > article, .empty-panel, .empty-state, .assistant-input-box,
+  .empty-panel, .empty-state, .assistant-input-box,
   .assistant-starters button, .assistant-history) {
   background: #ffffffbf;
   border: 1px solid #ffffffd4;
@@ -158,21 +158,14 @@
 .landing-shell .aurora-backdrop::after {
   background: linear-gradient(105deg, #6b5aa526, #24528235 50%, #10284800);
 }
-.landing-shell .zen-hero-light {
-  background: linear-gradient(180deg, #2d568500, #315e9a90 32%, #6373b6a6 65%, #2d568500);
-}
-.landing-shell .zen-hero::after {
-  background: linear-gradient(transparent, #0b1630);
-}
-.landing-shell .zen-template-image,
-.landing-shell .zen-template:nth-child(3n + 2) .zen-template-image {
-  background: radial-gradient(ellipse at 70% 0, #526a9e38, transparent 80%), #102039;
-}
-.landing-shell .zen-ending::before {
-  background: radial-gradient(ellipse at 50% 75%, #365d9940, transparent 65%);
-}
 .landing-shell .site-footer {
   background: #0b1630;
+}
+
+.landing-shell:not(.auth-shell) {
+  --brand: #3159d9;
+  --brand-dark: #2344af;
+  --brand-soft: #3159d91a;
 }
 
 /* Shared rounded navigation rail across every workspace page. */
@@ -184,7 +177,7 @@
   min-height: 0;
   overflow-y: auto;
   border: 1px solid #ffffffd9;
-  border-radius: 24px;
+  border-radius: 16px;
   background:
     radial-gradient(ellipse at 0% 0%, #e8e2f780, transparent 55%),
     linear-gradient(165deg, #f9faff, #eaf0f8 70%);
@@ -200,6 +193,9 @@
 .aurora-shell .workspace-sidebar-card .workspace-sidebar-heading p { color: #97a7c5; font-size: 11px; line-height: 1.8; }
 .aurora-shell .workspace-sidebar-card nav { gap: 8px; margin-block: 22px; }
 .aurora-shell .workspace-sidebar-card nav a {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: center;
   min-height: 44px;
   padding: 12px;
   gap: 11px;

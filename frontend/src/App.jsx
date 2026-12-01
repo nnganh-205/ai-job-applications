@@ -7,7 +7,6 @@ import {
   Routes,
   Route,
   Link,
-  useNavigate,
   useLocation,
   Navigate,
 } from "react-router-dom";
@@ -16,9 +15,7 @@ import WorkspaceNav from "./app/layouts/WorkspaceNav.jsx";
 import SiteHeader from "./app/layouts/SiteHeader.jsx";
 import AssistantPage from "./features/assistant/AssistantPage.jsx";
 import Dashboard from "./features/jobs/Dashboard.jsx";
-import WorkspacePage, {
-  CVGenerationPage,
-} from "./features/workspace/WorkspacePage.jsx";
+import WorkspacePage from "./features/workspace/WorkspacePage.jsx";
 import InterviewPage from "./features/interviews/InterviewPage.jsx";
 import ApplicationsPage from "./features/applications/ApplicationsPage.jsx";
 import HomePage from "./features/home/HomePage.jsx";
@@ -52,7 +49,6 @@ function AccountWorkspace() {
 }
 
 function WorkspaceApp() {
-  const navigate = useNavigate();
   const { pathname, search, hash } = useLocation();
   const isWorkspace = pathname.startsWith("/workspace");
   const isHome = pathname === "/";
@@ -150,7 +146,7 @@ function WorkspaceApp() {
             />
             <Route
               path="/workspace/resumes/generate"
-              element={<CVGenerationPage />}
+              element={<Navigate replace to={{ pathname: "/workspace/resumes/new", search, hash }} />}
             />
             <Route
               path="/workspace/resumes/chat"

@@ -11,7 +11,7 @@ from ai.training.dataset_survey import digest,parse_iterate
 from ai.training.dataset_convert import norm
 from ai.training.review_pack import load_verified,assert_isolated,POLICY
 from ai.training.review_store import atomic
-from ai.agents.cv_grounding import GUARD_VERSION,check_rewrite,editorial_rewrite,catalog_context
+from ai.agents.cv_agent import GUARD_VERSION,check_rewrite,editorial_rewrite,catalog_context
 from ai.prompts.cv_prompt import CV_PROMPT_VERSION
 from backend.app.schemas.cv import CVDocument,CVPlan
 
@@ -222,7 +222,7 @@ def run(source,raw,output,limit=None):
     records={digest(r):r for r in (json.loads(line) for line in raw.read_text().splitlines() if line.strip())}
     deps={**manifest.get('source_checksums',{}),**manifest.get('legacy_checksums',{}),str(raw):digest(raw.read_bytes()),str(source/'manifest.json'):digest((source/'manifest.json').read_bytes())}
     for split in ('train','validation','test'):deps[str(source/(split+'.jsonl'))]=digest((source/(split+'.jsonl')).read_bytes())
-    policy_checks={str(path.relative_to(ROOT)):digest(path.read_bytes()) for path in (Path(__file__).resolve(),ROOT/'ai/agents/cv_grounding.py',ROOT/'ai/prompts/cv_prompt.py')}
+    policy_checks={str(path.relative_to(ROOT)):digest(path.read_bytes()) for path in (Path(__file__).resolve(),ROOT/'ai/agents/cv_agent.py',ROOT/'ai/prompts/cv_prompt.py')}
     for path in sorted(source.parent.parent.rglob('manifest.json')):
         if any(part.startswith('tailor-clean') for part in path.parts) or path.resolve().is_relative_to(output):continue
         deps[str(path)]=digest(path.read_bytes())
@@ -270,7 +270,7 @@ def run(source,raw,output,limit=None):
 
 
 def safe_examples(packets):
-    from ai.agents.cv_grounding import TECHNOLOGIES
+    from ai.agents.cv_agent import TECHNOLOGIES
     allowed=set('a an the and or for to of in on with using by from data used utilized built developed reviewed records monthly daily weekly annually basis revenues commissions expenses ensure they are recorded appropriately work worked collaboratively collaborated api apis rest'.split())|{t.casefold() for t in TECHNOLOGIES}
     def redact(text):
         text=re.sub(r'https?://\S+|[\w.+-]+@[\w.-]+','[CONTACT]',text or '')

@@ -4,7 +4,7 @@ from langgraph.graph import END, START, StateGraph
 
 from ai.agents.jd_agent import analyze_job_description
 from backend.app.schemas.job import JobRequirements
-from backend.app.services.job_fetcher import fetch_job_content
+from backend.app.services.career.job_fetcher import fetch_job_content
 
 
 class JobAnalysisState(TypedDict, total=False):

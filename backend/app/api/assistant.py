@@ -2,7 +2,7 @@ from typing import Annotated
 from fastapi import APIRouter,Path,HTTPException
 from backend.app.api.dashboard import execute
 from backend.app.schemas.assistant import AssistantStart,AssistantMessage
-from backend.app.services import assistant
+from backend.app.services.conversation import assistant
 
 router=APIRouter(prefix='/api/assistant',tags=['Career assistant'])
 SessionID=Annotated[str,Path(pattern=r'^assistant_[a-f0-9]{32}$')]

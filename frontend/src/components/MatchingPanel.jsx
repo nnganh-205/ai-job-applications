@@ -37,6 +37,8 @@ export default function MatchingPanel({
   error,
   onRetry,
   onUpdateProfile,
+  emptyMessage,
+  allowTailor=true,
 }) {
   const isCV = evaluation?.input_type === "cv" || !!inputCVId;
   const match = evaluation?.matching;
@@ -53,6 +55,7 @@ export default function MatchingPanel({
         <CVVersionNotice
           cvId={evaluation?.input_id || inputCVId}
           postingId={evaluation?.job?.posting_id || postingId}
+          allowTailor={allowTailor}
         />
       )}
       {busy && (
@@ -68,7 +71,7 @@ export default function MatchingPanel({
         </div>
       )}
       {!busy && !error && !evaluation && (
-        <p className="muted">Chọn công việc để xem độ phù hợp.</p>
+        <p className="muted">{emptyMessage || 'Chọn công việc để xem độ phù hợp.'}</p>
       )}
       {!busy && !error && evaluation && !hasScore && (
         <p className="notice">

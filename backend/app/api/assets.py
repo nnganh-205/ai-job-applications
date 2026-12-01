@@ -2,7 +2,7 @@ from typing import Annotated
 from fastapi import APIRouter,UploadFile,File,HTTPException,Path
 from fastapi.responses import Response
 from starlette.concurrency import run_in_threadpool
-from backend.app.services import assets
+from backend.app.services.profiles import assets
 
 router=APIRouter(prefix='/api/assets',tags=['Private photos'])
 

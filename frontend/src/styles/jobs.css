@@ -55,3 +55,48 @@
   .job-results-layout .job-list, .job-results-layout .job-skeletons { grid-template-columns: minmax(0,1fr); }
   .job-results-layout .job-list > .form-actions { flex-wrap: wrap; justify-content: center; }
 }
+
+.job-cv-choice { display: grid; gap: 9px; padding: 16px; background: #fff; border: 1px solid var(--border); border-radius: 12px; }
+.job-cv-choice > label { font-size: 12px; font-weight: 650; }
+.job-cv-choice > select { width: 100%; min-width: 0; height: 38px; padding: 7px 10px; font-size: 12px; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
+.job-cv-choice > button { padding: 9px 12px; font-size: 12px; }
+.job-cv-choice p, .job-cv-choice > a { margin: 0; font-size: 12px; line-height: 1.6; }
+.job-apply-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; margin: 18px 0; }
+.job-apply-actions > a, .job-apply-actions > button { font-size: 12px; }
+.job-apply-actions > .error { flex-basis: 100%; }
+.job-apply-actions > .job-source-row { flex-basis: 100%; }
+.job-source-row > a { font-size: 11px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+
+/* Mỗi thẻ cùng trục chữ, thông tin và chân thẻ. */
+.job-results-layout .job-card { display: flex; flex-direction: column; min-width: 0; }
+.job-card-top { align-items: flex-start; }
+.job-card-top .job-card-select {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+.job-card-select .company-avatar { flex: none; }
+.job-card-heading { display: grid; min-width: 0; align-content: start; }
+.job-card-heading strong { min-height: 3em; line-height: 1.5; }
+.job-card-heading > span { overflow-wrap: anywhere; }
+.job-card .job-card-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+  margin-left: 0;
+  align-items: start;
+}
+.job-card-meta > span { min-width: 0; overflow-wrap: anywhere; }
+.job-card-meta .salary { grid-column: 1 / -1; }
+.job-card-meta .icon { flex: none; }
+.job-card .skills { margin: 12px 0 16px; align-items: flex-start; }
+.job-card .card-footer { margin-top: auto; }
+@media (max-width: 440px) {
+  .job-card .job-card-meta { grid-template-columns: minmax(0, 1fr); }
+  .job-card-heading strong { min-height: 0; }
+}

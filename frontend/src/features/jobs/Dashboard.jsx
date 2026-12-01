@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useState, useMemo, useRef } from "react";
 import {
   useSearchParams,
   useParams,
@@ -18,6 +18,7 @@ import JobCard from "../../components/JobCard.jsx";
 import JobDetail from "../../components/JobDetail.jsx";
 import MatchingPanel from "../../components/MatchingPanel.jsx";
 import SearchFilters from "../../components/SearchFilters.jsx";
+import { useAuth } from '../auth/AuthContext.jsx';
 
 const initialFilters = {
   q: "",
@@ -48,7 +49,45 @@ export default function Dashboard({
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const cvId = searchParams.get("cv") || "";
+  const { user } = useAuth();
+  const [cvChoices,setCVChoices] = useState([]);
+  const [selectedCVChoice,setSelectedCVChoice] = useState(cvId?'cv:'+cvId:'');
+  const [cvLoading,setCVLoading] = useState(false);
+  const [cvError,setCVError] = useState('');
+  const selectedCVAvailable=!!user&&cvChoices.some(choice=>choice.value===selectedCVChoice);
+  const cvRequest = useRef(null);
   const { id: selectedId = "" } = useParams();
+  useEffect(() => {
+    if (!user) {setCVChoices([]);return;}
+    const controller=new AbortController();
+    Promise.all([request('/api/resumes',{signal:controller.signal}),request('/api/resumes/published',{signal:controller.signal})])
+      .then(([saved,versions])=>{
+        if(controller.signal.aborted)return;
+        const ids=new Set(saved.map(c=>c.resume_id));
+        setCVChoices([...saved.map(c=>({value:'resume:'+c.resume_id,title:c.title,version:c.version})),
+          ...versions.filter(c=>!ids.has(c.resume_id)||selectedCVChoice==='cv:'+c.cv_id).map(c=>({value:'cv:'+c.cv_id,title:c.title||'CV đã lưu'}))]);
+      }).catch(error=>{if(error.name!=='AbortError')setCVError(error.message);});
+    return()=>controller.abort();
+  },[user?.user_id,cvId,selectedCVChoice]);
+  useEffect(()=>()=>cvRequest.current?.abort(),[]);
+  async function chooseCV(value) {
+    cvRequest.current?.abort();
+    const controller=new AbortController();cvRequest.current=controller;
+    setSelectedCVChoice(value);setCVError('');
+    setSearchParams(current=>{const next=new URLSearchParams(current);next.delete('cv');return next;});
+    if(!value){setCVLoading(false);return;}
+    setCVLoading(true);
+    try {
+      let selected;
+      if(value.startsWith('resume:')){
+        const choice=cvChoices.find(c=>c.value===value);
+        selected=await request(`/api/resumes/${value.slice(7)}/evaluation-version`,{
+          method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({expected_version:choice.version}),signal:controller.signal});
+      } else selected={cv_id:value.slice(3)};
+      if(!controller.signal.aborted)setSearchParams(current=>{const next=new URLSearchParams(current);next.set('cv',selected.cv_id);return next;});
+    } catch(error){if(error.name!=='AbortError'){setCVError(error.message);setSelectedCVChoice('');}}
+    finally {if(!controller.signal.aborted)setCVLoading(false);}
+  }
   const filters = useMemo(
     () =>
       Object.fromEntries(
@@ -193,9 +232,8 @@ export default function Dashboard({
         });
         if (controller.signal.aborted) return;
         setDetail(job);
-        const payload = cvId
-          ? { profile_id: null, cv_id: cvId }
-          : { profile_id: profileId || null, cv_id: null };
+        if (!cvId || !selectedCVAvailable || cvLoading) return;
+        const payload = { profile_id: null, cv_id: cvId };
         const scope = `kltn.evaluate:${selectedId}:${profileId}:${cvId}:${job.content_hash}:${new Date().toISOString().slice(0, 10)}`;
         let task;
         try {
@@ -238,7 +276,7 @@ export default function Dashboard({
     }
     evaluate();
     return () => controller.abort();
-  }, [selectedId, profileId, cvId, retry, profilesReady]);
+  }, [selectedId, profileId, cvId, retry, profilesReady, selectedCVAvailable, cvLoading]);
 
   async function sync() {
     setSyncing(true);
@@ -286,12 +324,6 @@ export default function Dashboard({
               </p>
             </div>
           </div>
-          {cvId && (
-            <p className="notice">
-              Đang đánh giá nội dung CV version đã chọn. Đổi sang Master Profile
-              để bổ sung dữ kiện hoặc tạo phiên tailor mới.
-            </p>
-          )}
           <SearchFilters
             filters={filters}
             options={catalog.filters}
@@ -390,6 +422,7 @@ export default function Dashboard({
               evaluation={evaluation}
               error={error}
               busy={busy}
+              selectedCVId={user&&cvChoices.some(choice=>choice.value===selectedCVChoice)?cvId:''}
             />
           </div>
         )}
@@ -414,7 +447,16 @@ export default function Dashboard({
               </section>
             )}
 
-            <MatchingPanel
+            <section className="job-cv-choice">
+              <label htmlFor="job-selected-cv">Chọn CV</label>
+              <select id="job-selected-cv" aria-label="Chọn CV" value={selectedCVChoice} disabled={!user||cvLoading} onChange={event=>chooseCV(event.target.value)}>
+                <option value="">{user?'Chọn CV':'Đăng nhập để chọn CV'}</option>
+                {cvChoices.map(choice=><option key={choice.value} value={choice.value}>{choice.title}</option>)}
+              </select>
+              {cvError&&<p className="error" role="alert">{cvError}</p>}
+              {user&&!cvChoices.length&&<Link to="/workspace">Tải CV lên</Link>}
+            </section>
+            {!cvId ? <section className="matching-panel"><h2>Độ phù hợp CV</h2><p>Chọn CV để đánh giá độ phù hợp với công việc này.</p></section> : <MatchingPanel
               inputCVId={cvId}
               postingId={selectedId}
               evaluation={evaluation}
@@ -428,7 +470,9 @@ export default function Dashboard({
                 else setRetry((v) => v + 1);
               }}
               onUpdateProfile={openProfileUpdate}
-            />
+              emptyMessage="Đang chuẩn bị đánh giá CV với JD."
+              allowTailor={false}
+            />}
           </aside>
         )}
       </div>

@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field
 
 
 RequirementType = Literal["required", "preferred", "unspecified"]
@@ -108,29 +108,6 @@ class ExtractedSkills(StrictModel):
 
 class JobRequirements(ExtractedJobRequirements):
     job_description_raw: str = Field(min_length=1)
-
-
-class JobAnalysisRequest(StrictModel):
-    model_config = ConfigDict(
-        extra="forbid",
-        str_strip_whitespace=True,
-        json_schema_extra={
-            "examples": [{
-                "source_url": "https://example.com/jobs/backend-developer"
-            }]
-        },
-    )
-
-    source_url: str | None = Field(default=None, max_length=2048)
-    job_description_text: str | None = Field(default=None, max_length=60000)
-    saved_job_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{1,128}$")
-
-    @model_validator(mode="after")
-    def require_one_source(self):
-        values = [self.source_url, self.job_description_text, self.saved_job_id]
-        if sum(bool(value and value.strip()) for value in values) != 1:
-            raise ValueError("Chỉ cung cấp một trong source_url, job_description_text hoặc saved_job_id")
-        return self
 
 
 class JobAnalysisResponse(StrictModel):

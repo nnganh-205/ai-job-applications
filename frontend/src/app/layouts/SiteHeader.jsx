@@ -48,9 +48,10 @@ export default function SiteHeader() {
         </button>
         {accountOpen && <div id="account-menu" className="account-menu">
           <div className="account-identity"><strong>{user.full_name}</strong><span>{user.email}</span></div>
-          {user.role === 'admin' && <Link to="/admin" onClick={close}><Icon name="shield" size={16} />Trang quản trị</Link>}
-          <Link to="/workspace" onClick={close}><Icon name="user" size={16} />Không gian của tôi</Link>
-          <Link to="/workspace/resumes/new" onClick={close}><Icon name="file" size={16} />Hoàn thiện hồ sơ</Link>
+          {user.role === 'admin' ? <Link to="/admin" onClick={close}><Icon name="shield" size={16} />Trang quản trị</Link> : <>
+            <Link to="/workspace" onClick={close}><Icon name="user" size={16} />Không gian của tôi</Link>
+            <Link to="/workspace/resumes/new" onClick={close}><Icon name="file" size={16} />Hoàn thiện hồ sơ</Link>
+          </>}
           <button type="button" onClick={signOut} disabled={signingOut}><Icon name="arrow" size={16} />{signingOut ? 'Đang đăng xuất…' : 'Đăng xuất'}</button>
           {accountError && <p role="alert">{accountError}</p>}
         </div>}

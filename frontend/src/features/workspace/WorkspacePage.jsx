@@ -1,60 +1,9 @@
 import React, { useEffect, useState } from "react";
-import { Link, Navigate, useSearchParams } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { request } from "../../lib/api.js";
 import Icon from "../../components/ui/Icon.jsx";
 import ResumeLibrary from "../resumes/ResumeLibrary.jsx";
-import CVWorkspace from "../../components/CVWorkspace.jsx";
 import { useAuth } from "../auth/AuthContext.jsx";
-export function CVGenerationPage() {
-  const [params] = useSearchParams(),
-    [title, setTitle] = useState("");
-  const posting = params.get("posting");
-  const mode = params.get("mode") === "review" ? "review" : "generate";
-  const language = params.get("language") === "vi" ? "vi" : "en";
-  useEffect(() => {
-    setTitle("");
-    if (!posting) return;
-    const c = new AbortController();
-    request("/api/dashboard/jobs/" + encodeURIComponent(posting), {
-      signal: c.signal,
-    })
-      .then((d) => setTitle(d.title))
-      .catch(() => {});
-    return () => c.abort();
-  }, [posting]);
-  if (!posting && !params.has("mode"))
-    return (
-      <Navigate
-        replace
-        to={
-          "/workspace/resumes/new" +
-          (params.get("profile")
-            ? "?profile=" + encodeURIComponent(params.get("profile"))
-            : "")
-        }
-      />
-    );
-  return (
-    <main>
-      <CVWorkspace
-        key={
-          (params.get("profile") || "") +
-          ":" +
-          (posting || "") +
-          ":" +
-          mode +
-          ":" +
-          language
-        }
-        profileId={params.get("profile") || undefined}
-        postingId={posting || undefined}
-        jobTitle={title || undefined}
-        initialMode={mode}
-        initialLanguage={language}
-      />
-    </main>
-  );
-}
 export default function WorkspacePage() {
   const { user } = useAuth();
   const [jobs, setJobs] = useState(null);

@@ -43,7 +43,7 @@ def validate_example(row):
         raise ValueError('Unsupported selected refs')
     if len({item.source_ref for item in plan.review.items})!=len(plan.review.items) or any(item.source_ref not in plan.selected_refs or item.original_text != catalog.get(item.source_ref) or not item.reason.strip() for item in plan.review.items):
         raise ValueError('Unsupported review source')
-    from ai.agents.cv_grounding import grounded_rewrite as review_text_valid
+    from ai.agents.cv_agent import grounded_rewrite as review_text_valid
     if any(not review_text_valid(item.original_text, item.proposed_text) for item in plan.review.items):
         raise ValueError('Review failed source/factual guard')
     group = hashlib.sha256(json.dumps(catalog, sort_keys=True, ensure_ascii=False).encode()).hexdigest()

@@ -14,7 +14,7 @@ from backend.app.db import database, profile_repository, workflow_repository as 
 from backend.app.db.checkpoints import get_checkpointer
 from backend.app.db.profile_revision_repository import current_revision, RevisionConflict
 from backend.app.schemas.cv import CVStart, CVApproval, CVDocument, CVSession
-from backend.app.services.dashboard_service import evaluate_job
+from backend.app.services.career.dashboard_service import evaluate_job
 from backend.app.core.config import settings
 from ai.prompts.cv_prompt import CV_PROMPT_VERSION
 
@@ -66,7 +66,7 @@ def approval(state):
 
 def save(state):
     cv_id = 'cv_' + state['session_id']
-    from backend.app.services.cv_templates import metadata
+    from backend.app.services.templates.cv_templates import metadata
     meta=metadata(state['template'])
     data = {'presentation':{'template':state['template'],'template_version':meta['version'],'font':meta['font'],'color':meta['color']}, 'cv_id': cv_id, 'document': state['document'], 'template': state['template'], 'review': state['review'],
             'created_at': datetime.now(timezone.utc).isoformat(), 'prompt_version':state.get('prompt_version'), 'model': settings.model_for_task('cv'), 'provider': settings.provider_for_task('cv'),

@@ -32,12 +32,12 @@ export default function WorkspaceNav() {
         {items.map(([to, label, icon, end]) => (
           <NavLink key={to} to={to} end={!!end}>
             <Icon name={icon} />
-            {label}
+            <span>{label}</span>
           </NavLink>
         ))}
       </nav>
       <Link className="sidebar-explore" to="/jobs">
-        <Icon name="search" size={17} /> Khám phá việc làm{" "}
+        <Icon name="search" size={17} /><span>Khám phá việc làm</span>
         <Icon name="diagonal" size={15} />
       </Link>
     </aside>

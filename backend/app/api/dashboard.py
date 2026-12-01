@@ -5,9 +5,9 @@ from fastapi import APIRouter, HTTPException, Path, Query
 from ai.llm.ollama_client import OllamaConnectionError, OllamaError, OllamaTimeoutError
 from backend.app.db.job_posting_repository import get_posting, set_saved
 from backend.app.schemas.dashboard import DashboardEvaluation, EvaluateRequest, JobImportRequest, JobPosting, SavedJobRequest
-from backend.app.services.dashboard_service import dashboard_snapshot, evaluate_job
-from backend.app.services.job_fetcher import JobContentError, JobFetchError, UnsafeJobUrl
-from backend.app.services.job_importer import import_job, refresh_job, sync_jobs
+from backend.app.services.career.dashboard_service import dashboard_snapshot, evaluate_job
+from backend.app.services.career.job_fetcher import JobContentError, JobFetchError, UnsafeJobUrl
+from backend.app.services.career.job_importer import import_job, sync_jobs
 from backend.app.db.profile_revision_repository import RevisionConflict
 
 
@@ -59,11 +59,6 @@ def detail(posting_id: PostingID):
     if job is None:
         raise HTTPException(status_code=404, detail="Không tìm thấy công việc")
     return job
-
-
-@router.post("/jobs/{posting_id}/refresh")
-def refresh(posting_id: PostingID):
-    return execute(refresh_job, posting_id)
 
 
 @router.post("/jobs/{posting_id}/evaluate", response_model=DashboardEvaluation)

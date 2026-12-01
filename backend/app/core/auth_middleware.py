@@ -7,7 +7,7 @@ from starlette.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 from backend.app.core.workspace import workspace
 from backend.app.db.database import DatabaseUnavailable
-from backend.app.services import auth
+from backend.app.services.accounts import auth
 
 
 def is_public(method, path):

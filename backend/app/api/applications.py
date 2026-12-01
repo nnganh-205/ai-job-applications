@@ -2,7 +2,7 @@ from typing import Annotated
 from fastapi import APIRouter,Path
 from backend.app.api.dashboard import execute
 from backend.app.schemas.application import ApplicationUpdate
-from backend.app.services import applications
+from backend.app.services.career import applications
 router=APIRouter(prefix='/api/applications',tags=['Application tracker'])
 PostingID=Annotated[str,Path(pattern=r'^posting_[a-f0-9]{24}$')]
 

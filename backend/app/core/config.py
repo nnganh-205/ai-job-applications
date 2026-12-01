@@ -11,17 +11,7 @@ from dotenv import load_dotenv
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 load_dotenv(Path(os.environ.get('KLTN_ENV_FILE', str(PROJECT_ROOT / '.env'))), override=False)
-LLMTask = Literal["default", "profile", "jd", "update", "cv", "form", "interview", "assistant", "writer", "verifier", "refine"]
-
-LEGACY_MODELS = {
-    "qwen3:4b", "kltn-writer-v6:candidate", "kltn-editor-qwen3-v3:candidate",
-    "kltn-form-qwen3-v2:latest", "kltn-form-qwen3-v2:candidate",
-}
-
-
-def generation_model(value: str) -> str:
-    return "qwen3:8b" if value in LEGACY_MODELS else value
-
+LLMTask = Literal["default", "profile", "jd", "update", "cv", "form", "interview", "assistant", "writer", "verifier", "refine", "postedit"]
 
 @dataclass(frozen=True)
 class Settings:
@@ -55,13 +45,22 @@ class Settings:
     cloudflare_tasks: tuple[str, ...] = ()
     cloudflare_timeout_seconds: float = 120
     cloudflare_max_output_tokens: int = 2048
+    token_harbor_api_key: str | None = field(default=None, repr=False)
+    token_harbor_model: str = 'deepseek-v4.1-flash:free'
+    token_harbor_enabled: bool = False
+    token_harbor_tasks: tuple[str, ...] = ()
+    token_harbor_timeout_seconds: float = 60
 
     def provider_for_task(self, task: LLMTask) -> str:
         if task not in get_args(LLMTask): raise ValueError('Unknown LLM task')
+        if self.token_harbor_enabled and (task == 'postedit' or task in self.token_harbor_tasks):return 'token_harbor'
         if task in self.cloudflare_tasks:return 'cloudflare'
         return 'groq' if task in self.groq_tasks else 'ollama'
 
     def model_for_task(self, task: LLMTask) -> str:
+        if self.provider_for_task(task) == 'token_harbor':return self.token_harbor_model
+        if task == 'postedit':
+            return self.token_harbor_model if self.token_harbor_enabled else self.refine_model or self.writer_model or self.cv_model
         if self.provider_for_task(task) == 'groq':
             if task == 'assistant': return self.groq_assistant_model or self.groq_model
             if task == 'profile': return self.groq_profile_model or self.groq_model
@@ -71,9 +70,9 @@ class Settings:
             return (self.cloudflare_cv_model or self.cloudflare_model) if task == 'cv' else self.cloudflare_model
         if task not in get_args(LLMTask):
             raise ValueError("Unknown LLM task")
-        if task == "writer": return generation_model(self.writer_model or self.cv_model)
-        if task == "refine": return generation_model(self.refine_model or self.writer_model or self.cv_model)
-        return generation_model(self.default_model if task == "default" else getattr(self, f"{task}_model"))
+        if task == "writer": return self.writer_model or self.cv_model
+        if task == "refine": return self.refine_model or self.writer_model or self.cv_model
+        return self.default_model if task == "default" else getattr(self, f"{task}_model")
 
     def identity_for_task(self, task: LLMTask) -> str:
         return self.provider_for_task(task)+':'+self.model_for_task(task)
@@ -84,7 +83,7 @@ class Settings:
         parsed = urlsplit(base_url)
         if parsed.scheme not in {"http", "https"} or not parsed.hostname or parsed.username or parsed.password:
             raise ValueError("OLLAMA_BASE_URL must be an HTTP(S) URL without credentials")
-        model = generation_model(os.getenv("LLM_MODEL", cls.default_model))
+        model = os.getenv("LLM_MODEL", cls.default_model)
         timeout = float(os.getenv("LLM_TIMEOUT_SECONDS", "600"))
         context = int(os.getenv("LLM_CONTEXT_LENGTH", "16384"))
         if timeout <= 0 or context < 512:
@@ -115,18 +114,31 @@ class Settings:
         cf_timeout=float(os.getenv('CLOUDFLARE_TIMEOUT_SECONDS','120'))
         cf_max_output=int(os.getenv('CLOUDFLARE_MAX_OUTPUT_TOKENS','2048'))
         if cf_timeout<=0 or not 128<=cf_max_output<=8192:raise ValueError('Cloudflare cần timeout dương và giới hạn đầu ra từ 128 đến 8192 token')
+        th_enabled=os.getenv('TOKEN_HARBOR_ENABLED','0').strip().lower() in {'1','true','yes'}
+        th_tasks=tuple(dict.fromkeys(v.strip() for v in os.getenv('TOKEN_HARBOR_TASKS','').split(',') if v.strip()))
+        if set(th_tasks)-set(get_args(LLMTask)):raise ValueError('TOKEN_HARBOR_TASKS chứa tác vụ không hợp lệ')
+        if set(th_tasks)&{'writer','refine'}:raise ValueError('Giữ writer và refine trên Qwen8B; Token Harbor chạy bước postedit sau đó')
+        if set(th_tasks)&(set(cf_tasks)|set(groq_tasks)):raise ValueError('Một tác vụ không thể dùng đồng thời Token Harbor và Groq/Cloudflare')
+        if th_tasks and not th_enabled:raise ValueError('Cần bật TOKEN_HARBOR_ENABLED khi cấu hình TOKEN_HARBOR_TASKS')
+        th_key=os.getenv('TOKEN_HARBOR_API_KEY','').strip() or None
+        th_model=os.getenv('TOKEN_HARBOR_MODEL',cls.token_harbor_model).strip()
+        th_timeout=float(os.getenv('TOKEN_HARBOR_TIMEOUT_SECONDS','60'))
+        if th_enabled and not th_key:raise ValueError('Cần TOKEN_HARBOR_API_KEY khi bật TOKEN_HARBOR_ENABLED')
+        if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}',th_model) or th_timeout<=0:
+            raise ValueError('Kiểm tra TOKEN_HARBOR_MODEL và TOKEN_HARBOR_TIMEOUT_SECONDS')
+        if 'postedit' in set(cf_tasks)|set(groq_tasks):raise ValueError('postedit chỉ dùng Token Harbor sau bước Qwen8B')
         return cls(
             ollama_base_url=base_url,
             default_model=model,
-            profile_model=generation_model(os.getenv("PROFILE_MODEL", model)),
-            jd_model=generation_model(os.getenv("JD_MODEL", model)),
-            update_model=generation_model(os.getenv("UPDATE_MODEL", model)),
-            cv_model=generation_model(os.getenv("CV_MODEL", model)),
-            writer_model=generation_model(os.getenv("WRITER_MODEL", cls.writer_model)) or None,
-            form_model=generation_model(os.getenv("FORM_CV_MODEL", os.getenv("CV_MODEL", model))),
-            interview_model=generation_model(os.getenv("INTERVIEW_MODEL", model)),
-            assistant_model=generation_model(os.getenv("ASSISTANT_MODEL", model)),
-            verifier_model=generation_model(os.getenv("VERIFIER_MODEL", cls.verifier_model)),
+            profile_model=os.getenv("PROFILE_MODEL", model),
+            jd_model=os.getenv("JD_MODEL", model),
+            update_model=os.getenv("UPDATE_MODEL", model),
+            cv_model=os.getenv("CV_MODEL", model),
+            writer_model=os.getenv("WRITER_MODEL", cls.writer_model) or None,
+            form_model=os.getenv("FORM_CV_MODEL", os.getenv("CV_MODEL", model)),
+            interview_model=os.getenv("INTERVIEW_MODEL", model),
+            assistant_model=os.getenv("ASSISTANT_MODEL", model),
+            verifier_model=os.getenv("VERIFIER_MODEL", cls.verifier_model),
             refine_model=os.getenv("REFINE_MODEL", '').strip() or None,
             embedding_model=os.getenv("EMBEDDING_MODEL", cls.embedding_model),
             timeout_seconds=timeout,
@@ -140,6 +152,9 @@ class Settings:
             cloudflare_account_id=cf_account,cloudflare_api_token=cf_token,
             cloudflare_model=cf_model,cloudflare_cv_model=cf_cv_model,cloudflare_tasks=cf_tasks,
             cloudflare_timeout_seconds=cf_timeout,cloudflare_max_output_tokens=cf_max_output,
+            token_harbor_api_key=th_key,token_harbor_model=th_model,
+            token_harbor_enabled=th_enabled,token_harbor_timeout_seconds=th_timeout,
+            token_harbor_tasks=th_tasks,
         )
 
 

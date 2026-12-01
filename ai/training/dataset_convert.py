@@ -11,7 +11,7 @@ import unicodedata
 from ai.training.dataset_survey import digest, parse_iterate
 from ai.training.review_pack import POLICY, assert_isolated
 from ai.training.review_store import atomic
-from ai.agents.cv_grounding import TECHNOLOGIES, entities, grounded_rewrite
+from ai.agents.cv_agent import TECHNOLOGIES, entities, grounded_rewrite
 from ai.agents.matching_agent import contains_term
 from backend.app.schemas.cv import CVDocument, CVPlan
 

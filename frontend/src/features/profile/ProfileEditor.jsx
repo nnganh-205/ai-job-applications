@@ -8,6 +8,7 @@ import {
 } from "react-router-dom";
 import { request } from "../../lib/api.js";
 import ResumeFormBuilder from "../resumes/ResumeFormBuilder.jsx";
+import { consolidateProfileContent } from "./profileContent.js";
 
 const send = (path, body, method = "POST") =>
   request(path, {
@@ -58,6 +59,7 @@ export default function ProfileEditor({
     ? `/api/resumes/${resumeId}/source-edit`
     : `/api/profile-drafts/${id}`;
   const completionEvent = useRef(null);
+  const preserveEvent = useRef(crypto.randomUUID());
   const [params, setParams] = useSearchParams();
   const resumeTemplate = template || params.get("resumeTemplate") || "classic";
   const profileUpdate = params.get("profileUpdate") === "1";
@@ -107,7 +109,7 @@ export default function ProfileEditor({
       .then(([d, s, choices]) => {
         if (!c.signal.aborted) {
           setDraft(d);
-          setProfile(d.profile);
+          setProfile(consolidateProfileContent(d.profile));
           setSchema(s);
           setTemplates(choices);
           setPhotoAssetId(d.presentation?.photo_asset_id || initialPresentation?.photo_asset_id || null);
@@ -135,7 +137,7 @@ export default function ProfileEditor({
       "PUT",
     );
     setDraft(d);
-    setProfile(d.profile);
+    setProfile(consolidateProfileContent(d.profile));
     return d;
   }
   async function act(confirm) {
@@ -168,7 +170,7 @@ export default function ProfileEditor({
           event_id: crypto.randomUUID(),
         });
         setDraft(d);
-        setProfile(d.profile);
+        setProfile(consolidateProfileContent(d.profile));
         onConfirmed?.(d.confirmed_profile_id);
         setMessage("Đã xác nhận hồ sơ. Lịch sử thay đổi được giữ nguyên.");
       }
@@ -195,6 +197,22 @@ export default function ProfileEditor({
         );
     } catch (e) {
       setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function preserveOriginal() {
+    setBusy(true);
+    setError('');
+    try {
+      const d = dirty ? await save() : draft;
+      const result = await send(`/api/profile-drafts/${id}/preserve-original`, {
+        expected_version: d.version,
+        event_id: preserveEvent.current,
+      });
+      navigate(`/workspace/resumes/${result.resume_id}/edit`);
+    } catch (error) {
+      setError(error.message);
     } finally {
       setBusy(false);
     }
@@ -248,7 +266,7 @@ export default function ProfileEditor({
           onTemplateChange={!embedded && !profileUpdate ? chooseTemplate : null}
           onPhotoUpload={!embedded && !profileUpdate ? uploadPhoto : null}
           onPhotoRemove={() => setPhotoAssetId(null)}
-          initialProfile={draft.initial_profile || draft.profile}
+          initialProfile={consolidateProfileContent(draft.initial_profile || draft.profile)}
           schema={schema}
           onChange={setProfile}
           busy={busy}
@@ -263,6 +281,9 @@ export default function ProfileEditor({
           onPreview={() => act(true)}
           onEdit={editConfirmedForm}
           profileUpdate={profileUpdate}
+          originalSource={!embedded && !profileUpdate ? draft.original_source : null}
+          originalUrl={`/api/profile-drafts/${id}/original`}
+          onPreserveOriginal={preserveOriginal}
         />
       </>
     );

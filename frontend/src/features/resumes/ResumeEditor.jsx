@@ -240,6 +240,25 @@ export default function ResumeEditor() {
       setBusy(false);
     }
   }
+  if (draft?.original_source) return <main className="original-resume-view">
+    <Link to="/workspace">← Tổng quan</Link>
+    <header><div><h1>{draft.title}</h1><p>CV gốc · Giữ nguyên bố cục và hình thức</p></div>
+      <div className="original-resume-actions">
+        <a className="button-link" href={`/api/resumes/${id}/original?download=true`}>Tải CV gốc</a>
+        <button type="button" disabled={busy} onClick={async () => {
+          setBusy(true); setError('');
+          try { const next = await send(`/api/resumes/${id}/editable-copy`, {}); navigate(`/workspace/resumes/${next.resume_id}/edit`); }
+          catch (error) { setError(error.message); }
+          finally { setBusy(false); }
+        }}>Tạo bản theo mẫu để chỉnh sửa</button>
+      </div>
+    </header>
+    <p>Nội dung đã trích xuất được lưu trong hồ sơ để phân tích và đối chiếu công việc. File gốc được giữ nguyên.</p>
+    {error && <p role="alert" className="error">{error}</p>}
+    {draft.original_source.mime === 'application/pdf'
+      ? <iframe title="CV gốc" src={`/api/resumes/${id}/original`} />
+      : <p>File Word được giữ nguyên. Chọn “Tải CV gốc” để mở trên máy.</p>}
+  </main>;
   if (sourceOpen && sourceDraft)
     return (
       <div className="resume-inline-editor">

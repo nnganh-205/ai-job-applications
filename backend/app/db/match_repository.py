@@ -12,6 +12,14 @@ from backend.app.db import database
 DEFAULT_MATCH_STORAGE = Path(os.environ.get("MATCH_STORAGE_DIR", PROJECT_ROOT / "backend/storage/matches"))
 
 
+def list_matches():
+    if database.enabled():
+        return [row['data'] for row in database.list_records('matches')]
+    root=storage_path(DEFAULT_MATCH_STORAGE)
+    import json
+    return [json.loads(path.read_text(encoding='utf-8')) for path in root.glob('match_*.json')]
+
+
 def load_match(result_id: str, storage_dir: Path = DEFAULT_MATCH_STORAGE) -> MatchResponse | None:
     storage_dir = storage_path(storage_dir)
     if not re.fullmatch(r"match_[a-f0-9]{24}", result_id):

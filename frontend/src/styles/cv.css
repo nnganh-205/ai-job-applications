@@ -1,11 +1,5 @@
-.cv-workspace { margin: 20px 0; padding: 22px; background: white; border: 1px solid #dce4ed; border-radius: 12px; }
-.cv-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 16px 0; }
-.cv-controls label { flex: 1 1 180px; }
-.cv-workspace fieldset { border: 1px solid #dce4ed; border-radius: 8px; margin: 12px 0; padding: 14px; min-width: 0; }
-.cv-workspace legend { font-weight: 700; }
 .cv-review-item { padding: 12px; margin: 8px 0; background: #f4f7fb; border-radius: 8px; overflow-wrap: anywhere; }
 .cv-preview-frame { width: 100%; height: 900px; border: 1px solid #dce4ed; background: white; margin-top: 16px; }
-.cv-download { display: inline-block; padding: 10px 16px; background: #12745a; color: white; border-radius: 8px; }
 
 .matching-panel .score-box { text-align: center; padding: 24px 16px; background: #f0f8f4; border-radius: 12px; margin-bottom: 20px; }
 .match-score small { font-size: .45em; font-weight: 600; margin-left: 3px; }

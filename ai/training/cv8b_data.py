@@ -15,9 +15,9 @@ def split(group):
  return 'test' if n<10 else 'validation' if n<20 else 'train'
 
 def safe(a,b):
- from ai.agents.cv_grounding import check_rewrite
- from backend.app.services.cv_writer import unsupported_claims
- from backend.app.services.cv_wording_constraints import missing_scope_clauses
+ from ai.agents.cv_agent import check_rewrite
+ from backend.app.services.cv.cv_writer import unsupported_claims
+ from backend.app.services.cv.cv_polish import missing_scope_clauses
  if not (20<=len(a)<=650 and 15<=len(b)<=700):return False
  if re.search(r'https?://|\S+@\S+|\b\d{9,}\b',a+' '+b):return False
  if a.casefold()==b.casefold():return False

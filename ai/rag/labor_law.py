@@ -105,6 +105,21 @@ def retrieve(query, limit=5):
         return []
     df = Counter(t for row in rows for t in set(tokens(row['text'] + ' ' + row['title'])))
     ranked = []
+    ngu_nghia = []
+    loi_index = False
+    if any(row.get('embedding') for row in rows):
+        from backend.app.services.knowledge import vector_cau_hoi
+        from backend.app.core.config import settings
+        try:
+            vector = vector_cau_hoi(query, settings.embedding_model, settings.ollama_base_url)
+            for row in rows:
+                embedding = row.get('embedding', [])
+                if len(embedding) == len(vector):
+                    diem = sum(a*b for a,b in zip(vector, embedding))
+                    if diem >= .25:
+                        ngu_nghia.append((diem, row))
+        except ValueError:
+            loi_index = True
     for row in rows:
         if preferred and row['file'] in SOURCES and row['file'] not in preferred:
             continue
@@ -123,11 +138,25 @@ def retrieve(query, limit=5):
         if 'luongtoithieu' in dense(query) and row['file']=='293-cp.signed.pdf': score += 10
         ranked.append((score, row))
     ranked.sort(key=lambda item: item[0], reverse=True)
+    ngu_nghia.sort(key=lambda item: item[0], reverse=True)
+    # Reciprocal-rank fusion keeps semantic similarity and term weights on comparable scales.
+    tong_hop = {}
+    for danh_sach in (ranked, ngu_nghia):
+        for thu_tu, (_, row) in enumerate(danh_sach[:40], 1):
+            if preferred and row['file'] in SOURCES and row['file'] not in preferred:
+                continue
+            diem, _ = tong_hop.get(row['id'], (0, row))
+            tong_hop[row['id']] = (diem + 1/(60 + thu_tu), row)
+    ket_qua = sorted(tong_hop.values(), key=lambda item: item[0], reverse=True)
     chosen = []
-    for _, row in ranked:
+    for _, row in ket_qua:
         if any(r['file'] == row['file'] and r['page'] is not None and row['page'] is not None and abs(r['page'] - row['page']) <= 1 for r in chosen):
             continue
-        chosen.append(row)
+        sach = {k:v for k,v in row.items() if k != 'embedding'}
+        sach['retrieval_mode'] = 'hybrid' if ngu_nghia else 'keyword'
+        if loi_index:
+            sach['retrieval_warning'] = 'Embedding tạm thời không kết nối; kết quả đang dùng từ khóa.'
+        chosen.append(sach)
         if len(chosen) == limit:
             break
     return chosen

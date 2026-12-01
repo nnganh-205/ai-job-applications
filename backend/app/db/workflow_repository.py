@@ -1,16 +1,32 @@
 """Session metadata and confirmed-answer ledger, separate from Master Profile facts."""
 
 import hashlib
+import json
 import os
 import re
+import tempfile
 from pathlib import Path
 from backend.app.core.workspace import storage_path
 
 from backend.app.core.config import PROJECT_ROOT
 from backend.app.db import database
-from backend.app.db.job_posting_repository import atomic_json
 
 DEFAULT_WORKFLOW_STORAGE = Path(os.environ.get("WORKFLOW_STORAGE_DIR", PROJECT_ROOT / "backend/storage/workflows"))
+
+
+def atomic_json(path: Path, value: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, prefix=".pending-", delete=False) as stream:
+            temporary = Path(stream.name)
+            json.dump(value, stream, ensure_ascii=False, indent=2)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, path)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
 
 
 def safe_key(key: str) -> str:
@@ -26,7 +42,6 @@ def get(kind: str, key: str):
     path = storage_path(DEFAULT_WORKFLOW_STORAGE) / kind / f"{key}.json"
     if not path.exists():
         return None
-    import json
     return json.loads(path.read_text(encoding="utf-8"))
 
 
@@ -56,7 +71,6 @@ def list_kind(kind: str) -> list[dict]:
     safe_key(kind)
     if database.enabled():
         return [row['data'] for row in database.list_records(kind)]
-    import json
     return [json.loads(path.read_text(encoding='utf-8')) for path in (storage_path(DEFAULT_WORKFLOW_STORAGE) / kind).glob('*.json')]
 
 

@@ -1,0 +1,14 @@
+# Tài liệu riêng và kết quả sinh cục bộ.
+/output/evaluation/
+/output/archives/
+/output/logs/
+/output/reports/
+/output/diagrams/
+/output/reviews/
+/output/PROJECT_CONTEXT.md
+/output/cv/pdf/*
+!/output/cv/pdf/.gitkeep
+/output/cv/latex/*
+!/output/cv/latex/.gitkeep
+/output/pdf/
+/output/presentations/

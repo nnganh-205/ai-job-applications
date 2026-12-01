@@ -204,7 +204,7 @@ export default function LaptopStage() {
           aria-hidden="true"
         />
         <div className="zen-laptop-paper-caption">
-          <span>CHUẨN BỊ CHỈN CHU. GỬI ĐI TỰ TIN.</span>
+          <span>Chuẩn bị chỉn chu, gửi đi tự tin</span>
           <h3>
             Để câu chuyện của bạn
             <br />

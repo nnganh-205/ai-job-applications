@@ -112,4 +112,4 @@ class ReviewStore:
             (folder/'reviewed.jsonl').write_text(content)
             atomic(folder/'annotations.json',packets)
             atomic(folder/'manifest.json',{'pair_ids':keys,'versions':{k:self.progress(k)['version'] for k in keys},'checksums':self.cohort['checksums'],'sha256':hashlib.sha256(content.encode()).hexdigest(),'splits':{s:sum(r['split']==s for r in rows) for s in ('train','validation','test')},'training_started':False})
-            return {'export_id':ident,'count':len(rows),'download_url':f'/api/data-review/exports/{ident}'}
+            return {'export_id':ident,'count':len(rows),'path':str(folder/'reviewed.jsonl')}

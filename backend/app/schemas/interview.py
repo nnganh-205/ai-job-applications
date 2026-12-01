@@ -8,7 +8,9 @@ class InterviewStart(StrictModel):
     cv_id: str = Field(pattern=r'^cv_[a-f0-9]{32}$')
     posting_id: str = Field(pattern=r'^posting_[a-f0-9]{24}$')
     language: Literal['vi','en'] = 'vi'
-    question_count: int = Field(default=3,ge=2,le=8)
+    question_count: int = Field(default=3,ge=2,le=12)
+    do_kho: Literal['tu_dong','co_ban','van_dung','chuyen_sau'] = 'tu_dong'
+    muc_tieu: Literal['tong_hop','ky_thuat','hanh_vi'] = 'tong_hop'
     event_id: str = Field(pattern=r'^[A-Za-z0-9_-]{1,128}$')
 
 
@@ -27,6 +29,11 @@ class PracticeQuestion(StrictModel):
     kind: Literal['technical','behavioral']
     text: str = Field(min_length=10,max_length=1400)
     evidence: list[QuestionEvidence] = Field(min_length=1,max_length=3)
+    trong_tam: Literal['cv','jd','both'] | None = None
+    do_kho: Literal['co_ban','van_dung','chuyen_sau'] | None = None
+    muc_tieu: str | None = Field(default=None,min_length=5,max_length=240)
+    noi_tiep_cau: int | None = Field(default=None,ge=1,le=12)
+    trich_cau_tra_loi: str | None = Field(default=None,min_length=1,max_length=350)
 
 
 class RubricItem(StrictModel):
@@ -52,10 +59,26 @@ class QuestionPlan(StrictModel):
     kind: Literal['technical','behavioral']
     text: str = Field(min_length=10,max_length=1400)
     evidence_refs: list[str] = Field(min_length=1,max_length=3)
+    trong_tam: Literal['cv','jd','both'] | None = None
+    do_kho: Literal['co_ban','van_dung','chuyen_sau'] | None = None
+    muc_tieu: str | None = Field(default=None,min_length=5,max_length=240)
+    noi_tiep_cau: int | None = Field(default=None,ge=1,le=12)
+    trich_cau_tra_loi: str | None = Field(default=None,min_length=1,max_length=350)
+    ma_doan_tra_loi: str | None = None
 
 
 class InitialTurn(StrictModel):
     question: QuestionPlan
+
+
+class RaSoatCauHoi(StrictModel):
+    mot_trong_tam: bool
+    khong_lap_y: bool
+    tien_de_dung_nguon: bool
+    dung_loai_va_do_kho: bool
+    khong_mom_dap_an: bool
+    phu_hop_ngon_ngu: bool
+    ly_do: list[str] = Field(max_length=5)
 
 
 class NextTurn(StrictModel):
